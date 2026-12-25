@@ -2,6 +2,8 @@
 
 Familien-Partyspiel für 2 bis 5 Personen. Das iPad ist der Bildschirm, jedes Handy ein Controller.
 
+**Spielen:** https://tomschicker.github.io/kruemelparty/ auf dem iPad in Safari öffnen, dann mit den Handys den QR-Code scannen.
+
 ## Zu Hause starten (ohne Veröffentlichung)
 1. Auf einem Windows-PC oder Mac [Node.js](https://nodejs.org) installieren.
 2. In diesem Ordner ein Terminal öffnen und `node server.js` eingeben. Fragt der Computer nach der Firewall, bitte für das private Netz erlauben.
