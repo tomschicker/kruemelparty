@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Krümelparty</title>
+<meta name="description" content="Familien-Partyspiel mit sechs Modi: das iPad ist der Bildschirm, die Handys sind die Controller.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Krümelparty"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#ffd83c">
+<link rel="icon" href="img/schwein.png"><link rel="apple-touch-icon" href="img/icon.png">
+<link rel="stylesheet" href="css/base.css"><link rel="stylesheet" href="css/host.css"></head>
+<body>
+<canvas id="gl" aria-label="Spielfeld"></canvas><div id="tags"></div>
+<div id="hud" hidden><div id="chips"></div><div id="mitte"><b id="zeit"></b><span id="info"></span></div><button id="b-pause" aria-label="Pause"><i></i><i></i></button></div>
+<div id="gross" aria-live="polite"></div>
+<main id="ui"></main>
+<div id="dreh" hidden><div><h2>Bitte quer drehen</h2><p>Krümelparty braucht das iPad im Querformat. So lange ist Pause.</p></div></div>
+<div id="netz" role="status" hidden>Verbindung unterbrochen. Ich verbinde neu …</div>
+<script src="vendor/qrcode.js"></script><script type="module" src="js/host/main.js"></script>
+</body></html>

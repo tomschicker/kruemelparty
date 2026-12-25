@@ -1,0 +1,80 @@
+import { Link, newId, store } from '../net.js';
+import { COLORS, ANIMALS, pic } from '../look.js';
+const $ = s => document.querySelector(s), app = $('#app'), net = $('#net');
+// Kleiner Elementbauer: Text kommt immer als Text ins Dokument, nie als HTML
+const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const k in o) k === 'on' ? Object.entries(o.on).forEach(([n, f]) => e.addEventListener(n, f)) : k in e ? e[k] = o[k] : e.setAttribute(k, o[k]); e.append(...kids.filter(k => k != null && k !== false)); return e; };
+const show = (...k) => { stopAll(); app.replaceChildren(...k); }, mid = (...k) => el('div', { className: 'mid' }, ...k);
+let link, me = null, cur = null, timer = 0, off = [], started = false;
+const stopAll = () => { clearInterval(timer); off.forEach(f => f()); off = []; };
+let id = store.get('id'); if (!id) { id = newId(); store.set('id', id); }
+const send = d => link?.send({ d }), buzz = v => { try { navigator.vibrate?.(v); } catch { /* gibt es hier nicht */ } };
+let lock; const awake = async () => { try { if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen'); } catch { /* nicht verfügbar */ } };
+document.addEventListener('visibilitychange', () => { send({ a: 'away', v: document.hidden }); if (!document.hidden && started) awake(); });
+for (const n of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
+document.addEventListener('touchmove', e => { if (!e.target.closest?.('.roll')) e.preventDefault(); }, { passive: false });
+setInterval(() => send({ a: 'h' }), 3000);
+
+function ask(msg) { const i = el('input', { placeholder: 'Code', maxLength: 4, autocapitalize: 'characters', autocomplete: 'off', ariaLabel: 'Code vom iPad' }); const go = () => { const c = i.value.trim().toUpperCase(); if (/^[A-HJ-NP-Z]{4}$/.test(c)) { history.replaceState(null, '', '#' + c); connect(c); } else i.focus(); }; me = null; paintMe(); net.hidden = true;
+  show(mid(el('h1', { textContent: 'Krümelparty' }), el('p', { className: 'gross', textContent: msg || 'Welche vier Buchstaben stehen auf dem iPad?' }), i, el('button', { className: 'kn', textContent: 'Verbinden', on: { click: go } }))); i.addEventListener('keydown', e => e.key === 'Enter' && go()); }
+function connect(code) {
+  link?.end(); show(mid(el('h2', { textContent: 'Verbinde …' })));
+  link = new Link(code, 'pad', id, '', {
+    open: () => { net.hidden = true; send({ a: 'hi' }); if (cur?.s === 'draw') again?.(); },
+    down: () => { net.textContent = 'Verbindung weg. Ich versuche es weiter …'; net.hidden = false; },
+    fatal: c => ask(c === 4004 ? 'Diesen Raum gibt es nicht (mehr). Stimmt der Code?' : c === 4008 ? 'In diesem Raum sind schon zu viele Handys.' : 'Das Spiel ist auf diesem Handy in einem anderen Tab offen.'),
+    msg: m => { if (m.t === 'host') { net.textContent = 'Das iPad ist gerade nicht erreichbar …'; net.hidden = m.on; if (m.on) send({ a: 'hi' }); } else if (m.t === 'm') { const d = m.d; if (d.v) buzz(d.v); if (d.u) update?.(d.u); if (d.s) screen(d); } },
+  });
+}
+const paintMe = () => { document.body.style.setProperty('--c', me ? COLORS[me.slot].c : '#ffd83c'); document.body.classList.toggle('me', !!me); $('meta[name=theme-color]').content = me ? COLORS[me.slot].c : '#ffd83c'; };
+let update = null, again = null;
+function screen(d) {
+  if ('me' in d) { me = d.me; paintMe(); } if (cur && cur.s === d.s && cur.n === d.n && d.s !== 'join' && d.s !== 'lobby') return; // nach kurzem Aussetzer dieselbe Seite behalten
+  const typing = d.s === 'join' && cur?.s === 'join'; if (typing) { cur = d; update?.(d); return; } cur = d; update = again = null; (S[d.s] || S.wait)(d);
+}
+const uhr = (e, t) => { const end = performance.now() + t * 1000, f = () => { e.textContent = Math.max(0, Math.ceil((end - performance.now()) / 1000)); }; f(); timer = setInterval(f, 250); };
+function tiere(sel, taken, pick) { return el('div', { className: 'tiere' }, ...ANIMALS.map(([a, n]) => el('button', { type: 'button', className: a === sel ? 'an' : '', disabled: taken.includes(a) && a !== sel, ariaLabel: n, on: { click: () => pick(a) } }, el('img', { src: pic(a), alt: '' })))); }
+const S = {
+  join(d) {
+    if (d.full) return show(mid(el('h2', { textContent: 'Alle fünf Plätze sind besetzt' }), el('p', { className: 'gross', textContent: 'Sobald jemand aussteigt, kannst du hier mitmachen.' })));
+    let a = store.get('tier'), taken = d.taken; const name = el('input', { value: store.get('name') || '', placeholder: 'Dein Name', maxLength: 12, autocomplete: 'off', id: 'name', ariaLabel: 'Dein Name' }), free = () => ANIMALS.map(x => x[0]).filter(x => !taken.includes(x)); if (!free().includes(a)) a = free()[Math.random() * free().length | 0];
+    const box = el('div'), draw = () => box.replaceChildren(tiere(a, taken, x => { a = x; draw(); })), go = () => { const n = name.value.trim(); if (!n) { name.focus(); return; } name.blur(); store.set('name', n); store.set('tier', a); started = true; awake(); document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); send({ a: 'hi', name: n, animal: a }); };
+    name.addEventListener('keydown', e => e.key === 'Enter' && go()); draw(); update = u => { if (u.full) { cur = null; screen(u); return; } if (u.taken) { taken = u.taken; if (!free().includes(a)) a = free()[0]; draw(); } };
+    const m = mid(el('h1', { textContent: 'Krümelparty' }), name, el('p', { className: 'gross', textContent: 'Wer willst du sein?' }), box, el('button', { className: 'kn', id: 'los', textContent: 'Mitspielen', on: { click: go } })); show(m); m.classList.add('roll');
+  },
+  lobby(d) { const m = mid(el('div', { className: 'ich' }, el('img', { src: pic(me.animal), alt: '' })), el('h2', { textContent: me.name }), el('p', { className: 'gross', textContent: 'Du bist dabei! Auf dem iPad geht es gleich los.' }), tiere(me.animal, d.taken, a => { store.set('tier', a); send({ a: 'hi', name: me.name, animal: a }); }), el('button', { textContent: 'Name ändern oder aussteigen', style: 'min-height:48px;text-decoration:underline', on: { click: () => send({ a: 'bye' }) } })); show(m); m.classList.add('roll'); },
+  ready(d) { const b = el('button', { className: 'kn hell', id: 'ok', textContent: d.btn || 'Bereit!', on: { click: () => { awake(); send({ a: 'ok', n: d.n }); b.disabled = true; b.textContent = 'Warte auf die anderen'; buzz(20); } } }); const m = mid(el('h2', { textContent: d.title }), d.text && el('p', { className: 'gross', textContent: d.text }), d.how && el('ul', {}, ...d.how.map(t => el('li', { textContent: t }))), b); show(m); m.classList.add('roll'); },
+  wait(d) { show(mid(d.pic !== false && me && el('div', { className: 'ich' }, el('img', { src: pic(me.animal), alt: '' })), el('h2', { textContent: d.title || 'Schau aufs iPad' }), d.text && el('p', { className: 'gross', textContent: d.text }))); },
+  stick(d) {
+    const T = el('b'), N = el('span'), nob = el('i'), base = el('div', { id: 'stick' }, nob), feld = el('div', { id: 'feld' }, base), cd = el('i'), lab = el('span'), kn = el('div', { id: 'knopf', role: 'button', ariaLabel: d.btn }, cd, lab), dr = el('div', { id: 'dr' }, kn);
+    show(el('div', { id: 'pad' }, el('header', {}, T, N), feld, dr)); let st = { x: 0, y: 0, b: false, c: d.c || 0 }, last = '', at = 0, wait = 0, cool = d.cd || 0, until = 0;
+    const flush = () => { wait = 0; at = performance.now(); const m = { a: 'i', ...st }, j = JSON.stringify(m); if (j !== last) { last = j; send(m); } }, push = now => { const r = 33 - (performance.now() - at); if (now || r <= 0) { clearTimeout(wait); flush(); } else if (!wait) wait = setTimeout(flush, r); };
+    let sid = null, o = null; const R = 62, mv = e => { let x = (e.clientX - o[0]) / R, y = (e.clientY - o[1]) / R; const l = Math.hypot(x, y); if (l > 1) { if (l > 1.5) { o[0] += (x - x / l * 1.5) * R; o[1] += (y - y / l * 1.5) * R; place(); } x /= l; y /= l; } nob.style.transform = `translate(${x * R}px,${y * R}px)`; const q = l < .16 ? 0 : 1; st.x = Math.round(x * q * 100) / 100; st.y = Math.round(y * q * 100) / 100; push(); };
+    const place = () => { const r = feld.getBoundingClientRect(); base.style.left = o[0] - r.left + 'px'; base.style.top = o[1] - r.top + 'px'; }, reset = () => { sid = null; base.style.left = base.style.top = nob.style.transform = ''; st.x = st.y = 0; push(true); };
+    feld.addEventListener('pointerdown', e => { if (sid !== null) return; sid = e.pointerId; try { feld.setPointerCapture(sid); } catch { /* egal */ } o = [e.clientX, e.clientY]; place(); mv(e); }); feld.addEventListener('pointermove', e => e.pointerId === sid && mv(e)); for (const n of ['pointerup', 'pointercancel']) feld.addEventListener(n, e => e.pointerId === sid && reset());
+    let bid = null; const up = () => { bid = null; st.b = false; kn.classList.remove('an'); push(true); }; dr.addEventListener('pointerdown', e => { if (bid !== null) return; bid = e.pointerId; try { dr.setPointerCapture(bid); } catch { /* egal */ } st.b = true; st.c++; kn.classList.add('an'); buzz(12); push(true); if (cool && performance.now() > until) { until = performance.now() + cool * 1000; cd.style.transition = 'none'; cd.style.transform = 'scaleY(1)'; cd.offsetWidth; cd.style.transition = `transform ${cool}s linear`; cd.style.transform = 'scaleY(0)'; } }); for (const n of ['pointerup', 'pointercancel']) dr.addEventListener(n, e => e.pointerId === bid && up());
+    const blur = () => { if (document.hidden) { if (sid !== null) reset(); if (bid !== null) up(); } }; document.addEventListener('visibilitychange', blur); off.push(() => { document.removeEventListener('visibilitychange', blur); clearTimeout(wait); });
+    update = u => { if ('title' in u) T.textContent = u.title; if ('note' in u) N.textContent = u.note; if ('btn' in u) lab.textContent = u.btn; if ('cd' in u) { cool = u.cd; until = 0; cd.style.transition = 'none'; cd.style.transform = 'scaleY(0)'; } }; update({ title: d.title || me.name, note: d.note || '', btn: d.btn || 'Los' });
+  },
+  opts(d) { let done = false; const b = el('div', { className: 'wahl' }), u = el('span', { id: 'uhr' }); d.opts.forEach((o, i) => b.append(el('button', { className: o.animal ? 'n' : '', on: { click: e => { if (done && !d.change) return; done = true; for (const x of b.children) x.classList.remove('an'); e.currentTarget.classList.add('an'); buzz(20); send({ a: 'opt', n: d.n, i }); } } }, o.animal && el('i', { style: 'background:' + COLORS[o.slot].c }, el('img', { src: pic(o.animal), alt: '' })), el('span', { textContent: o.t })))); const m = mid(el('h2', { textContent: d.title }), d.text && el('p', { className: 'gross', textContent: d.text }), b, u); show(m); m.classList.add('roll'); if (d.time) uhr(u, d.time); },
+  guess(d) {
+    const i = el('input', { placeholder: 'Was ist das?', maxLength: 40, autocomplete: 'off', autocapitalize: 'off', id: 'tipp', ariaLabel: 'Deine Antwort' }), h = el('p', { className: 'luecke' }), msg = el('p', { className: 'gross', textContent: 'Schau aufs iPad und rate mit.' }), u = el('span', { id: 'uhr' }), go = () => { const t = i.value.trim(); if (!t) return; send({ a: 'g', n: d.n, t }); i.value = ''; i.focus(); }; i.setAttribute('autocorrect', 'off'); i.setAttribute('enterkeyhint', 'send'); i.addEventListener('keydown', e => e.key === 'Enter' && go());
+    const m = mid(u, h, i, el('button', { className: 'kn hell', id: 'tippgo', textContent: 'Raten', on: { pointerdown: e => e.preventDefault(), click: go } }), msg); m.style.marginTop = '0'; show(m); uhr(u, d.time);
+    update = x => { if (x.hint) h.textContent = x.hint; if (x.msg) msg.textContent = x.msg; if (x.done) { i.disabled = true; $('#tippgo').disabled = true; } }; update(d);
+  },
+  draw(d) {
+    const C = ['#22182c', '#e5324b', '#2474e5', '#1f9d55', '#ffc21a', '#f58a07', '#8b5a34', '#f28ca0'], cv = el('canvas', { id: 'blatt' }), x = cv.getContext('2d'), u = el('span', { id: 'uhr' }), bar = el('div', { id: 'farben' }); let L = [], c = 0, w = 14, live = null, sent = 0, px = 300, t0 = 0;
+    const line = (s, from = 0) => { x.strokeStyle = x.fillStyle = C[s.c]; x.lineWidth = s.w * px / 1000; x.lineCap = x.lineJoin = 'round'; const p = s.p, k = px / 1000; x.beginPath(); const a = Math.max(0, from - 2); x.moveTo(p[a] * k, p[a + 1] * k); for (let i = a; i < p.length; i += 2) x.lineTo(p[i] * k + .01, p[i + 1] * k); x.stroke(); }, all = () => { x.fillStyle = '#fff'; x.fillRect(0, 0, px, px); L.forEach(s => line(s)); };
+    const size = () => { const land = innerWidth > innerHeight, r = Math.floor(land ? Math.min(innerHeight - 24, innerWidth * .6) : Math.min(innerWidth - 24, innerHeight - 230)), q = Math.min(2, devicePixelRatio || 1); cv.style.width = cv.style.height = r + 'px'; px = cv.width = cv.height = Math.round(r * q); all(); };
+    const flush = () => { if (live && live.p.length > sent) { send({ a: 'z', n: d.n, k: 'p', i: live.i, c: live.c, w: live.w, p: live.p.slice(sent) }); sent = live.p.length; } };
+    const pt = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 1000), Math.round((e.clientY - r.top) / r.height * 1000)]; }; let pid = null, n = 0;
+    cv.addEventListener('pointerdown', e => { if (pid !== null) return; pid = e.pointerId; try { cv.setPointerCapture(pid); } catch { /* egal */ } live = { i: ++n, c, w, p: pt(e) }; sent = 0; L.push(live); line(live); flush(); });
+    cv.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; const from = live.p.length; const co = e.getCoalescedEvents?.() || []; for (const q of co.length ? co : [e]) { const [a, b] = pt(q), l = live.p.length; if (Math.hypot(a - live.p[l - 2], b - live.p[l - 1]) > 4) live.p.push(a, b); } if (live.p.length > from) line(live, from); if (performance.now() - t0 > 45) { t0 = performance.now(); flush(); } });
+    for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => { if (e.pointerId === pid) { pid = null; flush(); live = null; } });
+    const mark = () => [...bar.querySelectorAll('[data-c]')].forEach(b => b.classList.toggle('an', +b.dataset.c === c)); C.forEach((k, i) => { const b = el('button', { ariaLabel: 'Farbe ' + (i + 1), style: 'background:' + k, on: { click: () => { c = i; mark(); } } }); b.dataset.c = i; bar.append(b); });
+    const thick = el('button', { className: 't', textContent: 'Dick', on: { click: () => { w = w === 14 ? 42 : 14; thick.classList.toggle('an', w > 14); } } }); bar.append(thick, el('button', { className: 't', textContent: 'Zurück', on: { click: () => { if (L.pop()) { all(); send({ a: 'z', n: d.n, k: 'u' }); } } } }), el('button', { className: 't', textContent: 'Leer', on: { click: () => { L = []; all(); send({ a: 'z', n: d.n, k: 'c' }); } } }));
+    show(el('div', { id: 'mal' }, cv, el('h2', {}, 'Male: ' + d.word + ' ', u), bar)); mark(); size(); uhr(u, d.time); addEventListener('resize', size); off.push(() => removeEventListener('resize', size));
+    again = () => { send({ a: 'z', n: d.n, k: 'c' }); for (const s of L) for (let i = 0; i < s.p.length; i += 600) send({ a: 'z', n: d.n, k: 'p', i: s.i, c: s.c, w: s.w, p: s.p.slice(i, i + 600) }); };
+  },
+};
+const code = location.hash.slice(1).toUpperCase(); if (/^[A-HJ-NP-Z]{4}$/.test(code)) connect(code); else ask();
+addEventListener('hashchange', () => { const c = location.hash.slice(1).toUpperCase(); if (/^[A-HJ-NP-Z]{4}$/.test(c) && c !== link?.code) connect(c); });
