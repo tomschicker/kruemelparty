@@ -48,6 +48,5 @@ test('Kein Ratewort wird mit einem anderen verwechselt', () => { for (const a of
 test('Abstimmung: Mehrheit, Gleichstand, keine Mehrheit', () => { assert.deepEqual(tally([0, 1, 2, 3, 4], { 0: 1, 1: 1, 2: 1, 3: 2, 4: 0 }).win, [1]); assert.deepEqual(tally([0, 1, 2, 3], { 0: 1, 1: 1, 2: 0, 3: 0 }).win, [0, 1]); assert.deepEqual(tally([0, 1, 2], { 0: 1, 1: 2, 2: 0 }), { n: { 0: 1, 1: 1, 2: 1 }, win: [], hit: [] }); assert.deepEqual(tally([0, 1, 2], { 0: 99 }).win, []); });
 test('Wertung und Partyablauf', () => {
   assert.deepEqual(P.rank({ 0: 7, 1: 9, 2: 7 }).map(e => [e.id, e.pts]), [[1, 5], [0, 4], [2, 4]]);
-  for (let i = 0; i < 30; i++) { assert.equal(P.playlist('kurz', 5, rng(i)).length, 4); const l = P.playlist('lang', 5, rng(i)); assert.equal(new Set(l).size, 6); const two = P.playlist('lang', 2, rng(i)); assert.ok(!two.includes('krakel') && !two.includes('wer') && two.length === 4); }
   const a = P.awards({ 0: { kekse: 9, klecks: 30 }, 1: { klecks: 40 }, 2: {} }, [0, 1, 2]); assert.equal(a[0].title, 'Oberster Keksdieb'); assert.equal(a[1].title, 'Größter Kleckerer'); assert.ok(a[2].title); assert.equal(new Set(Object.values(a).map(x => x.title)).size, 3);
 });

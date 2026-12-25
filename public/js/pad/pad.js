@@ -1,5 +1,5 @@
 import { Link, newId, store } from '../net.js';
-import { COLORS, ANIMALS, pic } from '../look.js';
+import { COLORS, ANIMALS, pic, STIFTE, strich, bild, speise } from '../look.js';
 const $ = s => document.querySelector(s), app = $('#app'), net = $('#net');
 // Kleiner Elementbauer: Text kommt immer als Text ins Dokument, nie als HTML
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const k in o) k === 'on' ? Object.entries(o.on).forEach(([n, f]) => e.addEventListener(n, f)) : k in e ? e[k] = o[k] : e.setAttribute(k, o[k]); e.append(...kids.filter(k => k != null && k !== false)); return e; };
@@ -19,7 +19,7 @@ function ask(msg) { const i = el('input', { placeholder: 'Code', maxLength: 4, a
 function connect(code) {
   link?.end(); show(mid(el('h2', { textContent: 'Verbinde …' })));
   link = new Link(code, 'pad', id, '', {
-    open: () => { net.hidden = true; send({ a: 'hi' }); if (cur?.s === 'draw') again?.(); },
+    open: () => { net.hidden = true; send({ a: 'hi' }); again?.(); },
     down: () => { net.textContent = 'Verbindung weg. Ich versuche es weiter …'; net.hidden = false; },
     fatal: c => ask(c === 4004 ? 'Diesen Raum gibt es nicht (mehr). Stimmt der Code?' : c === 4008 ? 'In diesem Raum sind schon zu viele Handys.' : 'Das Spiel ist auf diesem Handy in einem anderen Tab offen.'),
     msg: m => { if (m.t === 'host') { net.textContent = 'Das iPad ist gerade nicht erreichbar …'; net.hidden = m.on; if (m.on) send({ a: 'hi' }); } else if (m.t === 'm') { const d = m.d; if (d.v) buzz(d.v); if (d.u) update?.(d.u); if (d.s) screen(d); } },
@@ -71,8 +71,8 @@ const S = {
     update = x => { if (x.hint) h.textContent = x.hint; if (x.msg) msg.textContent = x.msg; if (x.done) { i.disabled = true; $('#tippgo').disabled = true; } }; update(d);
   },
   draw(d) {
-    const C = ['#22182c', '#e5324b', '#2474e5', '#1f9d55', '#ffc21a', '#f58a07', '#8b5a34', '#f28ca0'], cv = el('canvas', { id: 'blatt' }), x = cv.getContext('2d'), u = el('span', { id: 'uhr' }), bar = el('div', { id: 'farben' }); let L = [], c = 0, w = 14, live = null, sent = 0, px = 300, t0 = 0;
-    const line = (s, from = 0) => { x.strokeStyle = x.fillStyle = C[s.c]; x.lineWidth = s.w * px / 1000; x.lineCap = x.lineJoin = 'round'; const p = s.p, k = px / 1000; x.beginPath(); const a = Math.max(0, from - 2); x.moveTo(p[a] * k, p[a + 1] * k); for (let i = a; i < p.length; i += 2) x.lineTo(p[i] * k + .01, p[i + 1] * k); x.stroke(); }, all = () => { x.fillStyle = '#fff'; x.fillRect(0, 0, px, px); L.forEach(s => line(s)); };
+    const C = STIFTE, cv = el('canvas', { id: 'blatt' }), x = cv.getContext('2d'), u = el('span', { id: 'uhr' }), bar = el('div', { id: 'farben' }); let L = [], c = 0, w = 14, live = null, sent = 0, px = 300, t0 = 0;
+    const line = (s, from = 0) => strich(x, s, px, from), all = () => bild(x, L, px);
     const size = () => { const land = innerWidth > innerHeight, r = Math.floor(land ? Math.min(innerHeight - 20, innerWidth * .6) : Math.min(innerWidth - 24, innerHeight - 230)), q = Math.min(2, devicePixelRatio || 1); cv.style.width = cv.style.height = r + 'px'; px = cv.width = cv.height = Math.round(r * q); all(); };
     const flush = () => { if (live && live.p.length > sent) { send({ a: 'z', n: d.n, k: 'p', i: live.i, c: live.c, w: live.w, p: live.p.slice(sent) }); sent = live.p.length; } };
     const pt = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 1000), Math.round((e.clientY - r.top) / r.height * 1000)]; }; let pid = null, n = 0;
@@ -81,8 +81,31 @@ const S = {
     for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => { if (e.pointerId === pid) { pid = null; flush(); live = null; } });
     const mark = () => [...bar.querySelectorAll('[data-c]')].forEach(b => b.classList.toggle('an', +b.dataset.c === c)); C.forEach((k, i) => { const b = el('button', { ariaLabel: 'Farbe ' + (i + 1), style: 'background:' + k, on: { click: () => { c = i; mark(); } } }); b.dataset.c = i; bar.append(b); });
     const thick = el('button', { className: 't', textContent: 'Dick', on: { click: () => { w = w === 14 ? 42 : 14; thick.classList.toggle('an', w > 14); } } }); bar.append(thick, el('button', { className: 't', textContent: 'Zurück', on: { click: () => { if (L.pop()) { all(); send({ a: 'z', n: d.n, k: 'u' }); } } } }), el('button', { className: 't', textContent: 'Leer', on: { click: () => { L = []; all(); send({ a: 'z', n: d.n, k: 'c' }); } } }));
-    show(el('div', { id: 'mal' }, cv, el('h2', {}, 'Male: ' + d.word + ' ', u), bar)); mark(); size(); uhr(u, d.time); addEventListener('resize', size); off.push(() => removeEventListener('resize', size));
+    show(el('div', { id: 'mal' }, cv, el('h2', {}, 'Male: ' + d.word + ' ', u), bar)); if (d.fertig) { const f = el('button', { className: 't', id: 'fertig', textContent: 'Fertig!', on: { click: () => { flush(); send({ a: 'ok', n: d.n }); f.disabled = true; f.textContent = 'Warte …'; } } }); bar.append(f); update = u => { if (u.weiter) { f.disabled = false; f.textContent = 'Fertig!'; } }; } mark(); size(); uhr(u, d.time); addEventListener('resize', size); off.push(() => removeEventListener('resize', size));
     again = () => { send({ a: 'z', n: d.n, k: 'c' }); for (const s of L) for (let i = 0; i < s.p.length; i += 600) send({ a: 'z', n: d.n, k: 'p', i: s.i, c: s.c, w: s.w, p: s.p.slice(i, i + 600) }); };
+  },
+  // Chaosküche: Auftrag oben, eigene Knöpfe unten
+  koch(d) {
+    const T = el('b'), bar = el('i'), top = el('div', { className: 'auftrag' }, T, bar), box = el('div', { className: 'tasten t' + d.tasten.length }, ...d.tasten.map((t, i) => { const b = el('button', { textContent: t }); b.addEventListener('pointerdown', e => { e.preventDefault(); send({ a: 'opt', n: d.n, i }); buzz(12); b.classList.add('an'); setTimeout(() => b.classList.remove('an'), 140); }); return b; }));
+    show(el('div', { id: 'koch' }, top, box)); let nr = -1; update = u => { if (u.ruf && u.ruf.nr !== nr) { nr = u.ruf.nr; T.textContent = u.ruf.t; bar.style.transition = 'none'; bar.style.transform = `scaleX(${u.ruf.rest / u.ruf.max})`; bar.offsetWidth; bar.style.transition = `transform ${u.ruf.rest}s linear`; bar.style.transform = 'scaleX(0)'; } if (u.blink) { top.className = 'auftrag ' + u.blink[0]; setTimeout(() => { top.className = 'auftrag'; }, 350); } };
+  },
+  // Kekspoker: Tasse gedrückt halten, um den eigenen Keks zu sehen
+  poker(d) {
+    const zahl = el('b', { textContent: d.keks }), cup = el('div', { id: 'tasse', role: 'button', ariaLabel: 'Tasse anheben' }, zahl, el('span', { textContent: 'Halten zum Schauen' })), N = el('p', { className: 'gross' }), K = el('h2'), O = el('div', { className: 'wahl' }), up = v => () => cup.classList.toggle('auf', v);
+    cup.addEventListener('pointerdown', e => { try { cup.setPointerCapture(e.pointerId); } catch { /* egal */ } up(true)(); }); for (const n of ['pointerup', 'pointercancel']) cup.addEventListener(n, up(false)); show(el('div', { id: 'pok' }, cup, el('div', {}, K, N, O)));
+    update = u => { if ('krumen' in u) K.textContent = `${u.krumen} Krümel`; if ('note' in u) N.textContent = u.note; if (u.opts) O.replaceChildren(...u.opts.map(o => el('button', { textContent: o.t, on: { click: () => { O.replaceChildren(); buzz(20); send({ a: 'opt', n: d.n, w: o.a, zug: u.zug }); } } }))); };
+  },
+  // Merkmenü: Speisen in der richtigen Reihenfolge antippen
+  menue(d) {
+    const L = [], Z = el('div', { className: 'zettel' }), u = el('span', { id: 'uhr' }), zu = el('button', { className: 'kn', textContent: 'Zurück', on: { click: () => { if (!done) { L.pop(); draw(); } } } }), G = el('div', { className: 'karte' + (d.karte.length > 6 ? ' neun' : '') }, ...d.karte.map(([n, t], i) => el('button', { ariaLabel: t, on: { click: () => { if (done || L.length >= d.len) return; L.push(i); buzz(12); draw(); if (L.length === d.len) { done = true; send({ a: 'seq', n: d.n, v: L }); zu.textContent = 'Abgegeben'; zu.disabled = true; } } } }, el('img', { src: speise(n), alt: '' })))); let done = false;
+    const draw = () => Z.replaceChildren(...Array.from({ length: d.len }, (_, i) => el('i', {}, L[i] === undefined ? '' : el('img', { src: speise(d.karte[L[i]][0]), alt: d.karte[L[i]][1] })))); draw(); show(el('div', { id: 'menue' }, el('div', {}, u, Z, zu), G)); uhr(u, d.time); again = () => { if (done) send({ a: 'seq', n: d.n, v: L }); };
+  },
+  // Stille Post: Bild ansehen und beschreiben
+  text(d) {
+    const cv = el('canvas', { id: 'vorlage', width: 640, height: 640 }), x = cv.getContext('2d'), S = [], i = el('input', { placeholder: 'Was siehst du?', maxLength: 40, autocomplete: 'off', id: 'tipp', ariaLabel: 'Beschreibung' }), u = el('span', { id: 'uhr' }), go = () => { const t = i.value.trim(); if (!t) { i.focus(); return; } i.disabled = b.disabled = true; i.blur(); send({ a: 't', n: d.n, t }); b.textContent = 'Warte …'; }, b = el('button', { className: 'kn hell', id: 'tippgo', textContent: 'Fertig', on: { click: go } });
+    i.addEventListener('keydown', e => e.key === 'Enter' && go()); i.setAttribute('enterkeyhint', 'done'); const neu = () => bild(x, S, 640); neu(); show(el('div', { id: 'text' }, cv, el('div', {}, u, i, b))); uhr(u, d.time);
+    let t = 0; i.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => send({ a: 't', n: d.n, t: i.value, entwurf: true }), 250); }); off.push(() => clearTimeout(t));
+    update = v => { if (v.leer) S.length = 0; if (v.bild) { const s = S.find(o => o.i === v.bild.i); if (s) s.p.push(...v.bild.p); else S.push({ ...v.bild, p: [...v.bild.p] }); } neu(); }; update({}); again = () => { if (i.disabled) send({ a: 't', n: d.n, t: i.value }); };
   },
 };
 const code = location.hash.slice(1).toUpperCase(); if (/^[A-HJ-NP-Z]{4}$/.test(code)) connect(code); else ask();

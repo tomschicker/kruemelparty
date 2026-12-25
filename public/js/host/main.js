@@ -7,7 +7,8 @@ import { figur, beleben } from './figur.js';
 import { Sound } from './sound.js';
 import * as buehne from './buehne.js';
 import * as katz from './m-katz.js'; import * as kante from './m-kante.js'; import * as klecks from './m-klecks.js'; import * as torte from './m-torte.js'; import * as krakel from './m-krakel.js'; import * as wer from './m-wer.js';
-const PLAY = { katz, kante, klecks, torte, krakel, wer }, $ = s => document.querySelector(s), ui = $('#ui'), BOTS = ['Waffel', 'Muffin', 'Brezel', 'Zimt', 'Keksi'];
+import * as kueche from './m-kueche.js'; import * as poker from './m-poker.js'; import * as menue from './m-menue.js'; import * as maeuse from './m-maeuse.js'; import * as post from './m-post.js'; import { pakete } from '../logic/striche.js';
+const PLAY = { katz, kante, klecks, torte, krakel, wer, kueche, poker, menue, maeuse, post }, $ = s => document.querySelector(s), ui = $('#ui'), BOTS = ['Waffel', 'Muffin', 'Brezel', 'Zimt', 'Keksi'];
 export const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const k in o) k === 'on' ? Object.entries(o.on).forEach(([n, f]) => e.addEventListener(n, f)) : k in e && k !== 'style' ? e[k] = o[k] : e.setAttribute(k, o[k]); e.append(...kids.flat().filter(k => k != null && k !== false)); return e; };
 const btn = (t, f, c = '', o = {}) => el('button', { className: 'kn ' + c, textContent: t, on: { click: () => { Sound.unlock(); Sound.play('tap'); f(); } }, ...o });
 class Abort extends Error {}
@@ -23,8 +24,8 @@ const meOf = p => ({ slot: p.slot, name: p.name, animal: p.animal });
 
 // ---------- Handys ----------
 function joinScreen(id) { tell(id, { s: 'join', me: null, n: 0, taken: taken(), full: seats.length >= 5 }); }
-function resend(p) { tell(p.id, { ...(p.scr || (inLobby ? { s: 'lobby', n: 0 } : { s: 'wait', n: 0, title: 'Gleich bist du dabei', text: 'Beim nächsten Spiel machst du mit.' })), me: meOf(p), taken: taken(), c: p.in.c }); if (p.upd) tell(p.id, { u: p.upd }); }
-function setScr(p, s) { p.scr = s && { ...s, n: seq++, frei: g.frei }; p.upd = null; if (p.on) resend(p); }
+function resend(p) { tell(p.id, { ...(p.scr || (inLobby ? { s: 'lobby', n: 0 } : { s: 'wait', n: 0, title: 'Gleich bist du dabei', text: 'Beim nächsten Spiel machst du mit.' })), me: meOf(p), taken: taken(), c: p.in.c }); if (p.upd) tell(p.id, { u: p.upd }); if (p.vor) { tell(p.id, { u: { leer: true } }); for (const b of pakete(p.vor)) tell(p.id, { u: { bild: b } }); } }
+function setScr(p, s, vor) { p.vor = vor; p.scr = s && { ...s, n: seq++, frei: g.frei }; p.upd = null; if (p.on) resend(p); }
 const guests = new Set();
 function onPad(id, d) {
   if (!d || typeof d !== 'object') return; let p = seats.find(s => s.id === id); const num = v => typeof v === 'number' && isFinite(v) ? v : 0;
@@ -40,7 +41,7 @@ function onPad(id, d) {
   if (d.a === 'away') { p.away = !!d.v; if (p.away) p.in = { ...p.in, x: 0, y: 0, b: false }; if (inLobby) lobby(); }
   else if (d.a === 'i') p.in = { x: clamp(num(d.x), -1, 1), y: clamp(num(d.y), -1, 1), b: d.b === true, c: num(d.c) };
   else if (d.a === 'bye') { remove(p); guests.add(id); joinScreen(id); }
-  else if ((d.a === 'ok' || d.a === 'opt' || d.a === 'g' || d.a === 'z') && p.scr && d.n === p.scr.n) g.onAnswer?.(p, d);
+  else if (['ok', 'opt', 'g', 'z', 't', 'seq'].includes(d.a) && p.scr && d.n === p.scr.n) g.onAnswer?.(p, d);
 }
 function others(p) { for (const s of seats) if (s !== p && s.on && inLobby) resend(s); for (const id of guests) joinScreen(id); }
 function remove(p) { p.on = false; seats.splice(seats.indexOf(p), 1); Sound.play('away'); save(); others(p); if (inLobby) lobby(); }
@@ -62,8 +63,8 @@ const g = window.kp = {
   sim(step, draw) { acc = 0; for (const p of g.humans) p.used = p.in.c; return g.loop(dt => { acc = Math.min(acc + dt, .1); let done = false; while (acc >= DT && !done) { acc -= DT; done = step(g.inputs(), DT); } draw(dt); return done; }); },
   inputs() { const r = {}; for (const p of g.humans) if (live(p)) { r[p.slot] = { ...p.in, press: p.in.c !== p.used }; p.used = p.in.c; } return r; },
   p: id => g.players.find(p => p.id === id),
-  pad(id, s) { const p = g.humans.find(h => h.slot === id); if (p) setScr(p, s); }, padAll(f) { for (const p of g.humans) setScr(p, typeof f === 'function' ? f(p) : f); },
-  upd(id, u) { const p = g.humans.find(h => h.slot === id); if (!p) return; const o = JSON.stringify(u), d = {}; let ch = false; p.upd ??= {}; for (const k in u) if (p.upd[k] !== u[k]) { d[k] = p.upd[k] = u[k]; ch = true; } if (ch && p.on) tell(p.id, { u: d }); return o; },
+  pad(id, s, vor) { const p = g.humans.find(h => h.slot === id); if (p) setScr(p, s, vor); }, padAll(f) { for (const p of g.humans) setScr(p, typeof f === 'function' ? f(p) : f); },
+  upd(id, u) { const p = g.humans.find(h => h.slot === id); if (!p) return; const o = JSON.stringify(u), d = {}; let ch = false; p.upd ??= {}; for (const k in u) if (JSON.stringify(p.upd[k]) !== JSON.stringify(u[k])) { d[k] = p.upd[k] = u[k]; ch = true; } if (ch && p.on) tell(p.id, { u: d }); return o; },
   buzz(id, v) { const p = g.humans.find(h => h.slot === id); if (p?.on) tell(p.id, { v }); },
   big(t, s = .9) { const e = el('span', { textContent: t }); $('#gross').replaceChildren(e); clearTimeout(g.bt); g.bt = setTimeout(() => $('#gross').replaceChildren(), s * 1000); },
   async count(draw) { for (const n of ['3', '2', '1']) { g.big(n, .75); Sound.play('count'); await g.wait(.7, draw); } g.big('Los!', .7); Sound.play('go'); },
@@ -103,17 +104,17 @@ function lobby() {
   ui.replaceChildren(el('div', { className: 'start' }, el('div', { className: 'links' }, el('h1', { textContent: 'Krümelparty' }), box), el('div', { className: 'rechts' },
     el('div', {}, el('div', { className: 'klein' }, el('button', { textContent: bots ? 'Computer spielt mit: an' : 'Computer spielt mit: aus', on: { click: () => { bots = !bots; store.set('bots', bots ? '1' : '0'); Sound.play('tap'); lobby(); } } }), el('button', { textContent: Sound.on ? 'Ton: an' : 'Ton: aus', on: { click: () => { Sound.unlock(); Sound.toggle(); lobby(); } } })), el('div', { className: 'sitze' }, seats.map(s => el('div', { className: 'sitz' + (live(s) ? '' : ' weg'), style: '--c:' + COLORS[s.slot].c }, s.name + (live(s) ? '' : ' (weg)'), el('button', { textContent: '×', ariaLabel: s.name + ' entfernen', on: { click: () => { const x = s; remove(x); guests.add(x.id); joinScreen(x.id); } } }))))),
     !seats.length && el('p', { className: 'leer', textContent: 'Scannt den Code mit euren Handys. Bis zu fünf können mitspielen.' }),
-    el('div', {}, el('div', { className: 'knopfe' }, party && K('Party fortsetzen', `Spiel ${party.i + 1} von ${party.list.length}`, start(() => runParty()), 'rot', { disabled: !n }), K('Partyabend kurz', 'etwa 10 Minuten', start(() => newParty('kurz')), party ? '' : 'rot', { disabled: !n, id: 'b-kurz' }), K('Partyabend lang', 'etwa 25 Minuten', start(() => newParty('lang')), '', { disabled: !n, id: 'b-lang' }), !party && K('Einzelspiel', 'Modus aussuchen', start(modi), 'hell', { disabled: !n, id: 'b-einzel' }))))));
+    el('div', {}, el('div', { className: 'knopfe' }, party && K('Party fortsetzen', `Spiel ${party.i + 1} von ${party.list.length}`, start(() => runParty()), 'rot', { disabled: !n }), K('Partyabend kurz', 'vier Spiele, etwa 12 Minuten', start(() => newParty('kurz')), party ? '' : 'rot', { disabled: !n, id: 'b-kurz' }), K('Partyabend lang', 'sechs Spiele, etwa 25 Minuten', start(() => newParty('lang')), '', { disabled: !n, id: 'b-lang' }), !party && K('Einzelspiel', 'Modus aussuchen', start(modi), 'hell', { disabled: !n, id: 'b-einzel' }))))));
   if (!task) g.loop(dt => { for (const k in puppen) { const o = puppen[k], s = seats.find(x => x.slot === o.s); o.vy -= 30 * dt; o.f.position.y += o.vy * dt; if (o.f.position.y <= 0) { if (o.vy < -6) o.f.userData.squash = 1; o.f.position.y = 0; o.vy = 0; const i = s && live(s) ? s.in : NONE; if (s && s.in.c !== o.c && o.c !== undefined) o.vy = 9; o.f.rotation.y += ((Math.hypot(i.x, i.y) > .2 ? Math.atan2(i.x, i.y) : 0) - o.f.rotation.y) * Math.min(1, dt * 10); } if (s) o.c = s.in.c; beleben(o.f, dt, 0); if (s) o.f.visible = true; } return false; }).catch(() => {});
 }
 function leaveLobby() { inLobby = false; stage.lob = false; stop(); }
 function modi() {
-  inLobby = true; const n = seats.filter(live).length; g.ui(el('div', { className: 'deck' }), el('div', { className: 'voll', style: 'position:relative' }, el('div', { className: 'kopf' }, el('h2', { textContent: 'Was spielt ihr?' }), btn('Zurück', lobby, 'hell')), el('div', { className: 'modi' }, Object.entries(MODES).map(([id, m]) => el('button', { className: 'modus', disabled: n < m.min, style: '--m:' + m.color, id: 'm-' + id, on: { click: () => { Sound.unlock(); Sound.play('tap'); solo(id); } } }, el('img', { src: `img/modus-${id}.jpg`, alt: '' }), el('div', {}, el('h3', { textContent: m.name }), el('p', { textContent: n < m.min ? `Ab ${m.min} Spielern` : m.art })))))));
+  inLobby = true; const n = seats.filter(live).length; g.ui(el('div', { className: 'deck' }), el('div', { className: 'voll', style: 'position:relative' }, el('div', { className: 'kopf' }, el('h2', { textContent: 'Was spielt ihr?' }), btn('Zurück', lobby, 'hell')), el('div', { className: 'modi' }, Object.entries(MODES).map(([id, m]) => el('button', { className: 'modus', disabled: n < m.min, style: '--m:' + m.color, id: 'm-' + id, on: { click: () => { Sound.unlock(); Sound.play('tap'); solo(id); } } }, el('img', { src: `img/modus-${id}.jpg`, alt: '' }), el('div', {}, el('h3', { textContent: m.name }), el('p', { textContent: n < m.min ? `Ab ${m.min} Personen` : m.art })))), el('button', { className: 'modus zufall', id: 'm-zufall', on: { click: () => { Sound.unlock(); Sound.play('hol'); const L = Object.keys(MODES).filter(m => n >= MODES[m].min); solo(L[Math.random() * L.length | 0]); } } }, el('b', { textContent: '?' }), el('div', {}, el('h3', { textContent: 'Überrasch uns!' }), el('p', { textContent: 'Zufälliger Modus' }))))));
 }
 function besetzung(id) { const m = MODES[id]; g.humans = seats.filter(live); g.players = g.humans.map(p => ({ id: p.slot, bot: false, name: p.name, animal: p.animal, color: COLORS[p.slot].c })); if (m.bots && (bots || g.players.length < 2)) for (let i = 0; i < 5; i++) if (!g.players.some(p => p.id === i)) { const used = g.players.map(p => p.animal); g.players.push({ id: i, bot: true, name: BOTS[i], animal: ANIMALS.map(a => a[0]).find(a => !used.includes(a)), color: COLORS[i].c }); } g.players.sort((a, b) => a.id - b.id); }
-const wrap = async f => { running = true; leaveLobby(); try { await f(); } catch (e) { if (!(e instanceof Abort)) { console.error(e); g.fehler = String(e?.stack || e); } } finally { paused = false; $('#pause')?.remove(); for (const s of seats) { s.scr = s.upd = null; } running = false; task = null; $('#dreh').hidden = true; g.idle = null; lobby(); for (const s of seats) if (s.on) resend(s); } };
+const wrap = async f => { running = true; leaveLobby(); try { await f(); } catch (e) { if (!(e instanceof Abort)) { console.error(e); g.fehler = String(e?.stack || e); } } finally { paused = false; $('#pause')?.remove(); for (const s of seats) { s.scr = s.upd = s.vor = null; } running = false; task = null; $('#dreh').hidden = true; g.idle = null; lobby(); for (const s of seats) if (s.on) resend(s); } };
 async function einModus(id, runde) {
-  g.idle = null; g.frei = id === 'krakel'; besetzung(id); if (!g.players.length) throw new Abort(); const M = MODES[id], mod = PLAY[id]; stage.clear(); g.hud(false); Sound.music('ruhe'); mod.setup(g);
+  g.idle = null; g.frei = id === 'krakel' || id === 'post'; besetzung(id); if (!g.players.length) throw new Abort(); const M = MODES[id], mod = PLAY[id]; stage.clear(); g.hud(false); Sound.music('ruhe'); mod.setup(g);
   await g.ready({ title: M.name, text: M.text, how: M.how }, (faces, go) => g.ui(el('div', { className: 'karte', style: '--m:' + M.color }, el('div', { className: 'art', textContent: runde || M.art }), el('h2', { textContent: M.name }), el('p', { textContent: M.text }), el('ul', {}, M.how.map(t => el('li', { textContent: t }))), el('div', { className: 'fuss' }, faces, btn('Los geht’s', () => go(), 'hell', { id: 'b-go' })))));
   g.idle = null; const r = await mod.play(g); g.hud(false); Sound.play('ende'); return r; // {scores:{id:n}, unit, stars?, title}
 }
