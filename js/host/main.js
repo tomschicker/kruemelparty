@@ -24,7 +24,7 @@ const meOf = p => ({ slot: p.slot, name: p.name, animal: p.animal });
 // ---------- Handys ----------
 function joinScreen(id) { tell(id, { s: 'join', me: null, n: 0, taken: taken(), full: seats.length >= 5 }); }
 function resend(p) { tell(p.id, { ...(p.scr || (inLobby ? { s: 'lobby', n: 0 } : { s: 'wait', n: 0, title: 'Gleich bist du dabei', text: 'Beim nächsten Spiel machst du mit.' })), me: meOf(p), taken: taken(), c: p.in.c }); if (p.upd) tell(p.id, { u: p.upd }); }
-function setScr(p, s) { p.scr = s && { ...s, n: seq++ }; p.upd = null; if (p.on) resend(p); }
+function setScr(p, s) { p.scr = s && { ...s, n: seq++, frei: g.frei }; p.upd = null; if (p.on) resend(p); }
 const guests = new Set();
 function onPad(id, d) {
   if (!d || typeof d !== 'object') return; let p = seats.find(s => s.id === id); const num = v => typeof v === 'number' && isFinite(v) ? v : 0;
@@ -113,7 +113,7 @@ function modi() {
 function besetzung(id) { const m = MODES[id]; g.humans = seats.filter(live); g.players = g.humans.map(p => ({ id: p.slot, bot: false, name: p.name, animal: p.animal, color: COLORS[p.slot].c })); if (m.bots && (bots || g.players.length < 2)) for (let i = 0; i < 5; i++) if (!g.players.some(p => p.id === i)) { const used = g.players.map(p => p.animal); g.players.push({ id: i, bot: true, name: BOTS[i], animal: ANIMALS.map(a => a[0]).find(a => !used.includes(a)), color: COLORS[i].c }); } g.players.sort((a, b) => a.id - b.id); }
 const wrap = async f => { running = true; leaveLobby(); try { await f(); } catch (e) { if (!(e instanceof Abort)) { console.error(e); g.fehler = String(e?.stack || e); } } finally { paused = false; $('#pause')?.remove(); for (const s of seats) { s.scr = s.upd = null; } running = false; task = null; $('#dreh').hidden = true; g.idle = null; lobby(); for (const s of seats) if (s.on) resend(s); } };
 async function einModus(id, runde) {
-  g.idle = null; besetzung(id); if (!g.players.length) throw new Abort(); const M = MODES[id], mod = PLAY[id]; stage.clear(); g.hud(false); Sound.music('ruhe'); mod.setup(g);
+  g.idle = null; g.frei = id === 'krakel'; besetzung(id); if (!g.players.length) throw new Abort(); const M = MODES[id], mod = PLAY[id]; stage.clear(); g.hud(false); Sound.music('ruhe'); mod.setup(g);
   await g.ready({ title: M.name, text: M.text, how: M.how }, (faces, go) => g.ui(el('div', { className: 'karte', style: '--m:' + M.color }, el('div', { className: 'art', textContent: runde || M.art }), el('h2', { textContent: M.name }), el('p', { textContent: M.text }), el('ul', {}, M.how.map(t => el('li', { textContent: t }))), el('div', { className: 'fuss' }, faces, btn('Los geht’s', () => go(), 'hell', { id: 'b-go' })))));
   g.idle = null; const r = await mod.play(g); g.hud(false); Sound.play('ende'); return r; // {scores:{id:n}, unit, stars?, title}
 }
@@ -130,7 +130,7 @@ const solo = id => wrap(async () => { for (;;) { const r = await einModus(id), w
 function newParty(len) { total = {}; stats = {}; party = { list: playlist(len, seats.filter(live).length), i: 0 }; runParty(); }
 const runParty = () => wrap(async () => { save(); while (party.i < party.list.length) { const id = party.list[party.i]; if (seats.filter(live).length < MODES[id].min) { party.i++; continue; } const r = await einModus(id, `Spiel ${party.i + 1} von ${party.list.length}`); await ergebnis(id, r, true); } await siegerehrung(); party = null; save(); });
 async function siegerehrung() {
-  g.humans = seats.filter(s => s.slot in total || live(s)); g.players = g.humans.map(p => ({ id: p.slot, name: p.name, animal: p.animal, color: COLORS[p.slot].c })); const R = rank(Object.fromEntries(g.players.map(p => [p.id, total[p.id] || 0]))), A = awards(stats, g.players.map(p => p.id)); if (!R.length) return;
+  g.frei = false;  g.humans = seats.filter(s => s.slot in total || live(s)); g.players = g.humans.map(p => ({ id: p.slot, name: p.name, animal: p.animal, color: COLORS[p.slot].c })); const R = rank(Object.fromEntries(g.players.map(p => [p.id, total[p.id] || 0]))), A = awards(stats, g.players.map(p => p.id)); if (!R.length) return;
   stage.clear(); g.ui(el('h1', { className: 'ehre', textContent: 'Siegerehrung' })); g.padAll({ s: 'wait', title: 'Trommelwirbel …', text: 'Schau aufs iPad' }); Sound.music(null); const b = buehne.podest(g, R); await b.auf(); Sound.play('tusch'); stage.konfetti(140); Sound.music('wild'); const w = R.filter(e => e.place === 0).map(e => g.p(e.id).name);
   g.idle = b.draw; await g.ready(p => { const e = R.find(x => x.id === p.slot); return { title: A[p.slot].title, text: `Platz ${e.place + 1} mit ${e.s} Punkten. ${A[p.slot].sub}.`, btn: 'Fertig' }; }, (f, go) => g.ui(el('h1', { className: 'ehre', textContent: w.join(' und ') + (w.length > 1 ? ' gewinnen die Party!' : ' gewinnt die Party!') }), el('div', { className: 'titel' }, b.order.map(id => el('div', { style: '--c:' + g.p(id).color }, el('b', { textContent: A[id].title }), el('small', { textContent: A[id].sub })))), el('div', { className: 'unten' }, btn('Zurück zum Start', () => go(), 'rot', { id: 'b-ende' }))));
 }
