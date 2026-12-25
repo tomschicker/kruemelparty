@@ -1,4 +1,4 @@
-import * as T from '/vendor/three.module.min.js';
+import * as T from '../../vendor/three.module.min.js';
 import { mat, ball, cone, cyl, part } from './figur.js';
 export { T, mat, ball, cone, cyl, part };
 

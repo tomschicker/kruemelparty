@@ -19,10 +19,10 @@
 - iPad quer; hochkant und im Hintergrund pausiert das Spiel.
 
 ## Technik
-- `relay/room.js`: Raumregeln, benutzt von `relay/worker.js` (Cloudflare, Durable Object) und `server.js` (Node, Heimnetz).
+- `public/js/room.js`: Raumregeln, benutzt von `relay/worker.js` (Cloudflare), `server.js` (Heimnetz) und `public/js/p2p.js` (Direktverbindung für GitHub Pages).
 - `public/js/logic/*`: Spielregeln ohne Grafik, mit `node --test` geprüft.
 - `public/js/host/*`: iPad (three.js, liegt bei). `public/js/pad/*`: Handy (nur HTML).
-- Das iPad rechnet das Spiel, Handys schicken nur Eingaben. Keine fremden Server zur Laufzeit.
+- Das iPad rechnet das Spiel, Handys schicken nur Eingaben. Fremder Dienst nur bei der Direktverbindung (PeerJS, zum Finden).
 
 ## Reihenfolge
 1. Vermittlung mit Tests  2. Spielregeln mit Tests  3. iPad-Oberfläche und Handy  4. Ansichten der Modi  5. Durchlauf mit 1 iPad + 5 Handys im echten Browser

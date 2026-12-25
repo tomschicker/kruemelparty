@@ -1,6 +1,6 @@
 // Cloudflare: liefert die Webseite aus und hält je Spielraum ein Durable Object.
 import { DurableObject } from 'cloudflare:workers';
-import { Room, parse } from './room.js';
+import { Room, parse } from '../public/js/room.js';
 
 const wrap = ws => { // Zustand hängt am Socket, damit er einen Schlaf des Objekts übersteht
   if (ws.kp) return ws.kp;

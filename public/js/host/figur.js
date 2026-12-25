@@ -1,4 +1,4 @@
-import * as T from '/vendor/three.module.min.js';
+import * as T from '../../vendor/three.module.min.js';
 const mats = new Map(), geos = new Map();
 export const mat = (c, o = {}) => { const k = c + JSON.stringify(o); if (!mats.has(k)) mats.set(k, new T.MeshStandardMaterial({ color: c, roughness: .62, metalness: 0, ...o })); return mats.get(k); };
 const geo = (k, f) => { if (!geos.has(k)) geos.set(k, f()); return geos.get(k); };

@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { WebSocket } from 'ws'; import { start } from '../server.js'; import { Room, parse } from '../relay/room.js';
+import { WebSocket } from 'ws'; import { start } from '../server.js'; import { Room, parse } from '../public/js/room.js';
 const K = 'schluessel01', open = (port, code, role, id, key = K, origin) => new Promise(ok => {
   const ws = new WebSocket(`ws://localhost:${port}/ws/${code}?role=${role}&id=${id}&key=${key}`, { origin: origin || `http://localhost:${port}` });
   const c = { ws, got: [], closed: null, wait: async f => { for (let i = 0; i < 200; i++) { const m = c.got.find(f); if (m) return m; await new Promise(r => setTimeout(r, 10)); } throw new Error('Nachricht fehlt: ' + f); }, end: () => new Promise(r => c.closed ? r(c.closed) : ws.on('close', x => r(x))) };

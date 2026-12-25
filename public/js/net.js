@@ -1,3 +1,4 @@
+import config from './config.js'; import { HostSock, PadSock } from './p2p.js';
 // Verbindung zum Vermittler mit Selbstheilung. on: {open, msg, down, fatal}
 const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 export const newId = () => rnd(16);
@@ -14,8 +15,8 @@ export class Link {
   }
   go() {
     if (this.dead || (this.ws && this.ws.readyState < 2 && !this.gone)) return; this.gone = false;
-    const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${this.code}?role=${this.role}&id=${this.id}${this.key ? '&key=' + this.key : ''}`);
-    const slow = setTimeout(() => { if (ws.readyState === 0) this.lost(ws); }, 7000);
+    const ws = this.ws = config.mode === 'p2p' ? (this.role === 'host' ? new HostSock(this.code, this.id, this.key) : new PadSock(this.code, this.id)) : new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${this.code}?role=${this.role}&id=${this.id}${this.key ? '&key=' + this.key : ''}`);
+    const slow = setTimeout(() => { if (ws.readyState === 0) this.lost(ws); }, config.mode === 'p2p' ? 12000 : 7000);
     ws.onopen = () => { clearTimeout(slow); if (ws !== this.ws) return; this.seen = performance.now(); this.up = true; this.on.open?.(); };
     ws.onmessage = e => { if (ws !== this.ws) return; this.seen = performance.now(); this.tries = 0; if (e.data === 'q') return; let m; try { m = JSON.parse(e.data); } catch { return; } this.on.msg(m); };
     ws.onclose = e => { clearTimeout(slow); if (ws !== this.ws || this.gone) return; if (e.code >= 4000 && e.code < 4100) { this.up = false; this.dead = true; clearInterval(this.beat); this.on.fatal?.(e.code); return; } this.lost(ws); };

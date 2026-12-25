@@ -5,16 +5,17 @@ import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { Room, parse, MAX_LEN } from './relay/room.js';
+import { Room, parse, MAX_LEN } from './public/js/room.js';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
-export function start(port = 8080) {
+export function start(port = 8080, { config, base = '' } = {}) { // config und base nur für Tests
   const rooms = new Map();
   const http = createServer(async (req, res) => {
     try {
-      let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
+      let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (base) { if (!p.startsWith(base)) throw new Error('außerhalb'); p = p.slice(base.length) || '/'; } if (p.endsWith('/')) p += 'index.html';
+      if (config && p === '/js/config.js') { res.writeHead(200, { 'Content-Type': TYPES['.js'] }); res.end('export default ' + JSON.stringify(config)); return; }
       const f = normalize(join(ROOT, p)); if (!f.startsWith(ROOT + sep)) throw new Error('außerhalb');
       const body = await readFile(f);
       res.writeHead(200, { 'Content-Type': TYPES[extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); res.end(body);

@@ -10,8 +10,9 @@ Familien-Partyspiel für 2 bis 5 Personen. Das iPad ist der Bildschirm, jedes Ha
 
 Ohne https kann der Bildschirm von allein dunkel werden. Dann die automatische Sperre auf dem iPad kurz ausschalten.
 
-## Veröffentlichen (Cloudflare)
-`npx wrangler deploy`. Danach läuft das Spiel ohne Computer unter einer eigenen Adresse.
+## Im Internet
+- **GitHub Pages:** `./seite.sh` baut die Webseite in den Ordner `seite`, sie liegt im Zweig `gh-pages`. iPad und Handys sprechen dort direkt miteinander. Der öffentliche Dienst von [PeerJS](https://peerjs.com) hilft beim Finden und sieht dabei Raumcode und IP-Adressen. Am besten sind alle Geräte im selben WLAN, kein Gast-WLAN.
+- **Cloudflare:** `npx wrangler deploy` nutzt stattdessen einen eigenen Vermittler.
 
 ## Tests
 `npm test` prüft Regeln und Vermittlung. `node tests/e2e.mjs`, `node tests/party.mjs` und `node tests/allein.mjs` spielen im echten Browser (Playwright nötig).
