@@ -2,7 +2,7 @@
 #tags{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .tag{position:absolute;left:0;top:0;will-change:transform}.tag b{display:block;background:var(--c);color:#fff;border-radius:99px;padding:3px 12px 4px;font-weight:900;font-size:17px;white-space:nowrap}.tag.bot b{background:#fff;color:var(--c)}
 .pop{position:absolute;left:0;top:0;font:400 34px Titan;-webkit-text-stroke:7px #fff;paint-order:stroke fill;white-space:nowrap}
-#hud{position:absolute;inset:0 0 auto;padding:max(10px,env(safe-area-inset-top)) 14px 0;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start;pointer-events:none}
+#hud{z-index:3;position:absolute;inset:0 0 auto;padding:max(10px,env(safe-area-inset-top)) 14px 0;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start;pointer-events:none}
 #chips{display:flex;gap:8px}
 .chip{flex:0 1 auto;display:flex;align-items:center;gap:8px;background:var(--c);color:#fff;border-radius:99px;padding:4px 16px 4px 4px;height:52px;font-weight:900}.chip img{flex:none;width:44px;height:44px;background:#fff;border-radius:50%;padding:3px;object-fit:contain}.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip b{font:900 25px Nunito}.chip b:empty{display:none}#hud.rechts{grid-template-columns:1fr auto auto}#hud.rechts #mitte{position:static;transform:none;grid-column:2;grid-row:1;height:52px}#hud.rechts #zeit{font-size:32px}.chip.weg{opacity:.5}.chip.da{outline:5px solid #fff}
 #mitte{grid-column:1;grid-row:2;font-weight:900}#hud #mitte{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 58px);transform:translateX(-50%);display:flex;gap:10px;align-items:center;white-space:nowrap}
