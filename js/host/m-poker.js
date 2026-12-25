@@ -1,0 +1,23 @@
+import * as L from '../logic/poker.js'; import { T, mat, cyl, ball, part, tisch, tasse, keks } from './stage.js'; import { puppe, kopf } from './buehne.js'; import { beleben } from './figur.js';
+export function setup(g) { tisch(g.stage, 20, 9); g.stage.frame([-10.6, 10.6, -4.6, 5, 3.4], { t: .15, b: .02 }, .8); }
+export async function play(g) {
+  const st = g.stage, w = st.world, n = g.players.length, F = {}, C = {}, Z = {}, s = L.create(g.players.map(p => p.id), Math.random), name = id => g.p(id).name; g.sound.music('denk'); let t = 0; const gap = Math.min(4.6, 18 / n);
+  g.players.forEach((p, i) => { const x = (i - (n - 1) / 2) * gap, f = F[p.id] = puppe(g, p, 1.2); f.position.set(x, 0, -2.2); const c = C[p.id] = tasse(w, x, 1.1, 1.05, p.color, true); c.userData.y = 0; const k = Z[p.id] = keks(.8); k.position.set(x, 0, 1.1); w.add(k); });
+  const topf = new T.Group(); topf.position.set(0, 0, 3.6); w.add(topf); let gez = -1, auf = false, dran = null;
+  const draw = dt => { t += dt; for (const p of g.players) { const c = C[p.id], raus = s.raus?.includes(p.id), y = auf && !raus ? 3 : 0; c.position.y += (y - c.position.y) * Math.min(1, dt * 7); c.visible = !raus && !(c.position.y > 2.6); Z[p.id].visible = !raus; F[p.id].userData.hop = 0; beleben(F[p.id], dt, dran === p.id ? 2.4 : 0); F[p.id].rotation.x = raus ? .25 : 0; kopf(g, p.id, F[p.id], 2.8); }
+    if (gez !== s.topf) { gez = s.topf; topf.clear(); for (let i = 0; i < Math.min(60, gez || 0); i++) { const k = part(topf, ball(), mat(i % 3 ? '#d9974a' : '#b9752f', { roughness: .9 }), ((i * 7) % 11 - 5) * .42 + (i % 2) * .1, .14 + (i / 11 | 0) * .2, ((i * 5) % 4 - 1.5) * .4, .19, .15, .19); k.rotation.y = i; } } };
+  const zahl = id => { const x = st.tag('k' + id, String(s.keks[id]), '#7b4a2d'); x.el.classList.add('wert'); x.p.set(F[id].position.x, 1.5, 1.1); }, stand = () => { for (const p of g.players) { g.score(p.id, s.krumen[p.id]); g.upd(p.id, { krumen: s.krumen[p.id] }); } };
+  for (let r = 0; r < L.HAENDE; r++) {
+    for (const p of g.players) st.untag('k' + p.id); auf = false; L.geben(s); g.hud(true, s.krumen); g.info(`Runde ${r + 1} von ${L.HAENDE}, im Topf: ${s.topf}`); g.sound.play('nimm'); g.padAll(p => ({ s: 'poker', keks: s.keks[p.slot] })); stand(); for (const id of s.spende) st.text(F[id].position.x, 3.4, -2.2, 'Krümelspende +3', g.p(id).color);
+    for (const p of g.players) g.upd(p.id, { note: 'Schau dir heimlich deinen Keks an.', opts: [], zug: 0 }); await g.wait(2.6, draw); let ende = !s.reihe.length, zug = r * 100;
+    while (!ende) {
+      const id = dran = s.reihe[0], o = L.optionen(s), h = g.humans.find(q => q.slot === id); let a = null; zug++; g.mark(i => i === id); for (const p of g.players) g.upd(p.id, p.id === id ? { note: 'Du bist dran!', opts: o, zug } : { note: `${name(id)} überlegt …`, opts: [], zug }); g.buzz(id, 40);
+      let weg = 0; await g.answers({ time: 25, on: (p, d) => { if (p.slot === id && d.a === 'opt' && d.zug === zug && o.some(q => q.a === d.w)) a = d.w; }, done: () => a || weg > 4, draw: (dt, q) => { weg = g.live(h) ? 0 : weg + dt; g.time(q); draw(dt); } });
+      a ??= o[0].t === 'Schieben' ? 'mit' : 'aus'; const vor = s.topf, was = a === 'aus' ? 'Bin raus!' : a === 'plus' ? 'Erhöhe!' : o[0].t === 'Schieben' ? 'Schiebe.' : 'Gehe mit.'; ende = L.setze(s, a); st.text(F[id].position.x, 3.5, -2.2, was, g.p(id).color); g.sound.play(a === 'aus' ? 'wurf' : a === 'plus' ? 'hol' : 'nimm'); F[id].userData.squash = .8; if (s.topf > vor) st.puff(F[id].position.x * .5, .6, 2.6, '#d9974a', 5); stand(); g.info(`Runde ${r + 1} von ${L.HAENDE}, im Topf: ${s.topf}`); g.time(null); await g.wait(.7, draw);
+    }
+    dran = null; g.mark(() => false); for (const p of g.players) g.upd(p.id, { opts: [], note: 'Schau aufs iPad!' }); const e = L.auszahlen(s); gez = -1; if (!e.allein) { g.sound.play('trommel'); await g.wait(1.4, draw); auf = true; for (const id of L.drin(s)) zahl(id); }
+    g.sound.play('tusch'); g.ui(g.el('div', { className: 'frage klein' }, g.el('h2', { textContent: e.bluff ? `${name(e.w)} hat geblufft!` : e.allein ? `${name(e.w)} kassiert!` : `${name(e.w)} gewinnt mit der ${s.keks[e.w]}!` }), g.el('p', { textContent: `${e.topf} Krümel aus dem Topf` }))); if (e.bluff) { g.stat(e.w, 'bluff', 1); auf = true; zahl(e.w); } st.text(F[e.w].position.x, 3, -2.2, `+${e.topf}`, g.p(e.w).color); g.buzz(e.w, [40, 40, 90]); st.puff(F[e.w].position.x, 2, -2, '#d9974a', 14, 5); stand();
+    for (const p of g.players) g.upd(p.id, { note: p.id === e.w ? `Du bekommst ${e.topf} Krümel!` : `${name(e.w)} bekommt ${e.topf} Krümel.` }); await g.wait(3.6, draw); g.ui();
+  }
+  return { scores: { ...s.krumen }, unit: ' Krümel' };
+}

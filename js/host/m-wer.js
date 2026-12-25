@@ -4,7 +4,7 @@ export function setup(g) { tisch(g.stage, 19, 6); g.wr = reihe(g, g.players.map(
 export async function play(g) {
   const ids = g.players.map(p => p.id), sum = Object.fromEntries(ids.map(i => [i, 0])), el = g.el, N = 6, R = g.wr; g.sound.music('denk');
   for (let r = 0; r < N; r++) {
-    if (!pool.length) pool = shuffle(FRAGEN); const q = pool.pop(), votes = {}, info = el('p', { textContent: 'Stimmt geheim auf euren Handys ab.' }); g.hud(true, {}); g.info(`Frage ${r + 1} von ${N}`); g.sound.play('gut'); g.ui(el('div', { className: 'frage' }, el('h2', { textContent: q }), info));
+    if (!pool.length) pool = shuffle(FRAGEN); const q = pool.pop(), votes = {}, info = el('p', { textContent: 'Stimmt geheim auf euren Handys ab.' }); g.hud(true, {}, 'rechts'); g.sound.play('gut'); g.ui(el('div', { className: 'frage' }, el('small', { textContent: `Frage ${r + 1} von ${N}` }), el('h2', { textContent: q }), info));
     g.padAll({ s: 'opts', title: q, opts: g.players.map(p => ({ t: p.name, slot: p.id, animal: p.animal })), time: 25, change: true });
     let rest = 1e9; await g.answers({ time: 25, on: (p, d) => { if (d.a !== 'opt' || !g.players[d.i]) return; votes[p.slot] = g.players[d.i].id; g.sound.play('ready'); g.ch[p.slot].e.classList.add('da'); }, done: () => { const a = g.humans.filter(g.live); return a.length > 0 && a.every(p => p.slot in votes) && (rest = Math.min(rest, performance.now() + 900)) < performance.now(); }, draw: (dt, t) => { g.time(t); R.draw(dt); } });
     g.time(null); g.padAll({ s: 'wait', title: 'Und gewählt wurde …' }); g.sound.play('trommel'); info.textContent = 'Und gewählt wurde …'; await g.wait(1.5, R.draw); const T = tally(ids, votes); for (const o of R.o) { o.soll = T.n[o.id] * .85; o.hop = T.win.includes(o.id); }
