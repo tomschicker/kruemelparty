@@ -1,0 +1,139 @@
+import { Link, newCode, newId, store } from '../net.js';
+import { COLORS, ANIMALS, pic } from '../look.js';
+import { MODES, playlist, rank, awards } from '../logic/party.js';
+import { NONE, clamp } from '../logic/util.js';
+import { Stage, tisch, kanne, tasse } from './stage.js';
+import { figur, beleben } from './figur.js';
+import { Sound } from './sound.js';
+import * as buehne from './buehne.js';
+import * as katz from './m-katz.js'; import * as kante from './m-kante.js'; import * as klecks from './m-klecks.js'; import * as torte from './m-torte.js'; import * as krakel from './m-krakel.js'; import * as wer from './m-wer.js';
+const PLAY = { katz, kante, klecks, torte, krakel, wer }, $ = s => document.querySelector(s), ui = $('#ui'), BOTS = ['Waffel', 'Muffin', 'Brezel', 'Zimt', 'Keksi'];
+export const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const k in o) k === 'on' ? Object.entries(o.on).forEach(([n, f]) => e.addEventListener(n, f)) : k in e && k !== 'style' ? e[k] = o[k] : e.setAttribute(k, o[k]); e.append(...kids.flat().filter(k => k != null && k !== false)); return e; };
+const btn = (t, f, c = '', o = {}) => el('button', { className: 'kn ' + c, textContent: t, on: { click: () => { Sound.unlock(); Sound.play('tap'); f(); } }, ...o });
+class Abort extends Error {}
+
+// ---------- Zustand ----------
+const seats = []; // {slot,id,name,animal,on,away,seen,in,used,scr}
+let total = {}, stats = {}, party = null, bots = store.get('bots') !== '0', link, code, key, hid, seq = 1, running = false, inLobby = false;
+const save = () => store.set('raum', JSON.stringify({ code, key, hid, total, stats, party, seats: seats.map(({ slot, id, name, animal }) => ({ slot, id, name, animal })) }), sessionStorage);
+try { const r = JSON.parse(store.get('raum', sessionStorage)); if (r) { ({ code, key, hid, total, stats, party } = r); for (const s of r.seats) seats.push({ ...s, on: false, away: false, seen: 0, in: { x: 0, y: 0, b: false, c: 0 }, used: 0, scr: null }); } } catch { /* frischer Start */ }
+if (!code) { code = newCode(); key = newId(); hid = newId(); }
+const live = p => p.on && !p.away && performance.now() - p.seen < 10000, taken = () => seats.map(s => s.animal), tell = (id, d) => link.send({ to: id, d });
+const meOf = p => ({ slot: p.slot, name: p.name, animal: p.animal });
+
+// ---------- Handys ----------
+function joinScreen(id) { tell(id, { s: 'join', me: null, n: 0, taken: taken(), full: seats.length >= 5 }); }
+function resend(p) { tell(p.id, { ...(p.scr || (inLobby ? { s: 'lobby', n: 0 } : { s: 'wait', n: 0, title: 'Gleich bist du dabei', text: 'Beim nächsten Spiel machst du mit.' })), me: meOf(p), taken: taken(), c: p.in.c }); if (p.upd) tell(p.id, { u: p.upd }); }
+function setScr(p, s) { p.scr = s && { ...s, n: seq++ }; p.upd = null; if (p.on) resend(p); }
+const guests = new Set();
+function onPad(id, d) {
+  if (!d || typeof d !== 'object') return; let p = seats.find(s => s.id === id); const num = v => typeof v === 'number' && isFinite(v) ? v : 0;
+  if (p) { p.seen = performance.now(); if (!p.on) { p.on = true; if (inLobby) lobby(); } }
+  if (d.a === 'hi') {
+    const name = typeof d.name === 'string' ? d.name.replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 12) : '', animal = ANIMALS.some(a => a[0] === d.animal) ? d.animal : null;
+    if (!name) { if (p) { p.away = false; resend(p); } else { guests.add(id); joinScreen(id); } return; }
+    const free = a => a && !seats.some(s => s !== p && s.animal === a), wish = free(animal) ? animal : p?.animal || ANIMALS.map(a => a[0]).find(free);
+    if (!p) { const slot = [0, 1, 2, 3, 4].find(i => !seats.some(s => s.slot === i)); if (slot === undefined) { joinScreen(id); return; } p = { slot, id, on: true, away: false, seen: performance.now(), in: { x: 0, y: 0, b: false, c: 0 }, used: 0, scr: null }; seats.push(p); seats.sort((a, b) => a.slot - b.slot); guests.delete(id); Sound.play('join'); }
+    p.name = seats.some(s => s !== p && s.name === name) ? (name.slice(0, 10) + ' ' + (p.slot + 1)) : name; p.animal = wish; save(); resend(p); others(p); if (inLobby) lobby(); return;
+  }
+  if (!p) return;
+  if (d.a === 'away') { p.away = !!d.v; if (p.away) p.in = { ...p.in, x: 0, y: 0, b: false }; if (inLobby) lobby(); }
+  else if (d.a === 'i') p.in = { x: clamp(num(d.x), -1, 1), y: clamp(num(d.y), -1, 1), b: d.b === true, c: num(d.c) };
+  else if (d.a === 'bye') { remove(p); guests.add(id); joinScreen(id); }
+  else if ((d.a === 'ok' || d.a === 'opt' || d.a === 'g' || d.a === 'z') && p.scr && d.n === p.scr.n) g.onAnswer?.(p, d);
+}
+function others(p) { for (const s of seats) if (s !== p && s.on && inLobby) resend(s); for (const id of guests) joinScreen(id); }
+function remove(p) { p.on = false; seats.splice(seats.indexOf(p), 1); Sound.play('away'); save(); others(p); if (inLobby) lobby(); }
+function connect() {
+  link = new Link(code, 'host', hid, key, {
+    open: () => { $('#netz').hidden = true; }, down: () => { $('#netz').hidden = false; },
+    fatal: c => { if (c === 4009) { code = newCode(); key = newId(); hid = newId(); save(); connect(); if (inLobby) lobby(); } else { $('#netz').textContent = 'Krümelparty ist in einem anderen Fenster offen.'; $('#netz').hidden = false; } },
+    msg: m => { if (m.t === 'm') onPad(m.from, m.d); else if (m.t === 'join') { const p = seats.find(s => s.id === m.id); if (p) { p.on = true; p.away = false; p.seen = performance.now(); if (inLobby) lobby(); } } else if (m.t === 'leave') { guests.delete(m.id); const p = seats.find(s => s.id === m.id); if (p) { p.on = false; p.in = { ...p.in, x: 0, y: 0, b: false }; if (inLobby) lobby(); else Sound.play('away'); } } else if (m.t === 'pads') for (const p of seats) p.on = m.ids.includes(p.id); },
+  });
+}
+
+// ---------- Spielkern: eine Schleife, Modi warten mit await ----------
+const stage = new Stage($('#gl')); let task = null, paused = false, lastT = 0, acc = 0; const DT = 1 / 60;
+const g = window.kp = {
+  stage, sound: Sound, players: [], humans: [], seats, live,
+  loop(f) { return new Promise((ok, no) => { task = { f, ok, no }; }); },
+  wait(s, f) { let t = 0; return g.loop(dt => { f?.(dt); return (t += dt) >= s; }); },
+  // Feste Schrittweite für die Regeln, freie Bildrate für das Bild
+  sim(step, draw) { acc = 0; for (const p of g.humans) p.used = p.in.c; return g.loop(dt => { acc = Math.min(acc + dt, .1); let done = false; while (acc >= DT && !done) { acc -= DT; done = step(g.inputs(), DT); } draw(dt); return done; }); },
+  inputs() { const r = {}; for (const p of g.humans) if (live(p)) { r[p.slot] = { ...p.in, press: p.in.c !== p.used }; p.used = p.in.c; } return r; },
+  p: id => g.players.find(p => p.id === id),
+  pad(id, s) { const p = g.humans.find(h => h.slot === id); if (p) setScr(p, s); }, padAll(f) { for (const p of g.humans) setScr(p, typeof f === 'function' ? f(p) : f); },
+  upd(id, u) { const p = g.humans.find(h => h.slot === id); if (!p) return; const o = JSON.stringify(u), d = {}; let ch = false; p.upd ??= {}; for (const k in u) if (p.upd[k] !== u[k]) { d[k] = p.upd[k] = u[k]; ch = true; } if (ch && p.on) tell(p.id, { u: d }); return o; },
+  buzz(id, v) { const p = g.humans.find(h => h.slot === id); if (p?.on) tell(p.id, { v }); },
+  big(t, s = .9) { const e = el('span', { textContent: t }); $('#gross').replaceChildren(e); clearTimeout(g.bt); g.bt = setTimeout(() => $('#gross').replaceChildren(), s * 1000); },
+  async count(draw) { for (const n of ['3', '2', '1']) { g.big(n, .75); Sound.play('count'); await g.wait(.7, draw); } g.big('Los!', .7); Sound.play('go'); },
+  time(t) { const n = Math.max(0, Math.ceil(t)), z = $('#zeit'); if (n === g.zt) return; g.zt = n; z.textContent = t === null ? '' : n; z.classList.toggle('eng', t !== null && n <= 10); if (t !== null && n <= 5 && n > 0) Sound.play('tick'); }, info(t = '') { if (g.it !== t) $('#info').textContent = g.it = t; },
+  hud(on, sc, art = '') { $('#hud').hidden = !on; $('#hud').className = art; if (!on) return; g.zt = g.it = null; $('#zeit').textContent = $('#info').textContent = ''; g.ch = {}; $('#chips').replaceChildren(...g.players.map(p => { const b = el('b', { textContent: sc?.[p.id] ?? '' }), e = el('div', { className: 'chip', style: '--c:' + p.color }, el('img', { src: pic(p.animal), alt: '' }), el('span', { textContent: p.name }), b); g.ch[p.id] = { e, b }; return e; })); },
+  score(id, t) { const c = g.ch[id]; if (c && c.v !== t) { c.v = t; c.b.textContent = t; } }, mark(f) { for (const id in g.ch) g.ch[id].e.classList.toggle('da', !!f(+id)); },
+  ui: (...k) => ui.replaceChildren(...k), el, pic, stat(id, k, n) { ((stats[id] ??= {})[k] ??= 0); stats[id][k] += n; },
+  // Alle antworten lassen oder Zeit ablaufen lassen
+  async answers({ time, on, done, draw }) { let t = time ?? 1e9; g.onAnswer = on; try { await g.loop(dt => { t -= dt; draw?.(dt, t); return t <= 0 || done(); }); } finally { g.onAnswer = null; } },
+  async ready(sc, mount) { // sc: Handy-Seite; mount(liste, knopf) baut die iPad-Karte
+    const ok = new Set(); let go = false; const face = Object.fromEntries(g.humans.map(p => [p.slot, el('div', { style: '--c:' + COLORS[p.slot].c }, el('img', { src: pic(p.animal), alt: p.name }))])); mount(el('div', { className: 'bereit' }, Object.values(face)), f => { go = f ?? true; }); g.padAll(p => ({ s: 'ready', ...(typeof sc === 'function' ? sc(p) : sc) }));
+    await g.answers({ on: (p, d) => { if (d.a === 'ok' && !ok.has(p.slot)) { ok.add(p.slot); face[p.slot].classList.add('ok'); Sound.play('ready'); } }, done: () => go || (g.humans.some(live) && g.humans.every(p => ok.has(p.slot) || !live(p))), draw: g.idle }); g.ui(); return go;
+  },
+};
+function frame(now) {
+  requestAnimationFrame(frame); const dt = Math.min(.05, (now - lastT) / 1000 || .016); lastT = now; if (document.hidden) return;
+  const hoch = innerHeight > innerWidth * 1.05; $('#dreh').hidden = !hoch;
+  if (task && !paused && !hoch && (link.up || !running)) for (let i = g.tempo || 1; i > 0 && task; i--) { const t = task; let d = false; try { d = t.f(dt); } catch (e) { if (task === t) task = null; t.no(e); return; } if (d && task === t) { task = null; t.ok(); } }
+  if (!hoch) stage.render(paused ? 0 : dt);
+}
+const stop = () => { const t = task; task = null; t?.no(new Abort()); };
+document.addEventListener('visibilitychange', () => { if (document.hidden && running && !$('#hud').hidden) pause(); if (!document.hidden) { wake(); Sound.unlock(); } });
+let lock; async function wake() { try { if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen'); } catch { /* nicht verfügbar */ } }
+for (const n of ['pointerdown', 'touchend', 'click']) addEventListener(n, () => { Sound.unlock(); wake(); }, true); // Safari lässt Ton erst nach touchend oder click zu
+ for (const n of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(n, e => e.preventDefault()); document.addEventListener('touchmove', e => { if (!e.target.closest?.('.karte')) e.preventDefault(); }, { passive: false });
+
+// ---------- Seiten ----------
+let puppen = {};
+function lobbyBuehne() { stage.clear(); puppen = {}; tisch(stage, 15, 9); kanne(stage.world, -5.2, -2.6, .95); tasse(stage.world, 5.6, -2.8); buehne.kuchen(stage.world, 0, -2.4); stage.frame([-8.3, 8.3, -5.2, 5.2, 2.6], { l: .37, r: .02, t: .13, b: .2 }, .8); }
+function lobby() {
+  inLobby = true; running = false; g.onAnswer = null; g.hud(false); $('#gross').replaceChildren(); Sound.music('ruhe'); if (!stage.lob) { lobbyBuehne(); stage.lob = true; }
+  for (const k in puppen) if (!seats.some(s => s.slot + s.animal === k)) { puppen[k].f.removeFromParent(); stage.untag(k); delete puppen[k]; }
+  for (const s of seats) { const k = s.slot + s.animal; if (!puppen[k]) { const f = figur(s.animal, COLORS[s.slot].c); f.scale.setScalar(1.25); f.position.set((s.slot - 2) * 2.9, 6, 2.1 - Math.abs(s.slot - 2) * .35); stage.world.add(f); puppen[k] = { f, vy: 0, s: s.slot }; } stage.tag(k, s.name, COLORS[s.slot].c).p.set((s.slot - 2) * 2.9, 2.75, 2.1 - Math.abs(s.slot - 2) * .35); }
+  const url = `${location.origin}/pad/#${code}`, q = qrcode(0, 'M'); q.addData(url); q.make(); const box = el('div', { className: 'qr' }); box.innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); box.append(el('p', { textContent: 'Mit der Handykamera scannen. Oder im Browser öffnen:' }), el('p', { textContent: `${location.host}/pad` }), el('b', { textContent: code }));
+  const n = seats.filter(live).length, start = f => () => { if (seats.some(live)) f(); };
+  const K = (t, s, f, c, o) => { const b = btn('', f, c, o); b.append(t, el('small', { textContent: s })); return b; };
+  ui.replaceChildren(el('div', { className: 'start' }, el('div', { className: 'links' }, el('h1', { textContent: 'Krümelparty' }), box), el('div', { className: 'rechts' },
+    el('div', {}, el('div', { className: 'klein' }, el('button', { textContent: bots ? 'Computer spielt mit: an' : 'Computer spielt mit: aus', on: { click: () => { bots = !bots; store.set('bots', bots ? '1' : '0'); Sound.play('tap'); lobby(); } } }), el('button', { textContent: Sound.on ? 'Ton: an' : 'Ton: aus', on: { click: () => { Sound.unlock(); Sound.toggle(); lobby(); } } })), el('div', { className: 'sitze' }, seats.map(s => el('div', { className: 'sitz' + (live(s) ? '' : ' weg'), style: '--c:' + COLORS[s.slot].c }, s.name + (live(s) ? '' : ' (weg)'), el('button', { textContent: '×', ariaLabel: s.name + ' entfernen', on: { click: () => { const x = s; remove(x); guests.add(x.id); joinScreen(x.id); } } }))))),
+    !seats.length && el('p', { className: 'leer', textContent: 'Scannt den Code mit euren Handys. Bis zu fünf können mitspielen.' }),
+    el('div', {}, el('div', { className: 'knopfe' }, party && K('Party fortsetzen', `Spiel ${party.i + 1} von ${party.list.length}`, start(() => runParty()), 'rot', { disabled: !n }), K('Partyabend kurz', 'etwa 10 Minuten', start(() => newParty('kurz')), party ? '' : 'rot', { disabled: !n, id: 'b-kurz' }), K('Partyabend lang', 'etwa 25 Minuten', start(() => newParty('lang')), '', { disabled: !n, id: 'b-lang' }), !party && K('Einzelspiel', 'Modus aussuchen', start(modi), 'hell', { disabled: !n, id: 'b-einzel' }))))));
+  if (!task) g.loop(dt => { for (const k in puppen) { const o = puppen[k], s = seats.find(x => x.slot === o.s); o.vy -= 30 * dt; o.f.position.y += o.vy * dt; if (o.f.position.y <= 0) { if (o.vy < -6) o.f.userData.squash = 1; o.f.position.y = 0; o.vy = 0; const i = s && live(s) ? s.in : NONE; if (s && s.in.c !== o.c && o.c !== undefined) o.vy = 9; o.f.rotation.y += ((Math.hypot(i.x, i.y) > .2 ? Math.atan2(i.x, i.y) : 0) - o.f.rotation.y) * Math.min(1, dt * 10); } if (s) o.c = s.in.c; beleben(o.f, dt, 0); if (s) o.f.visible = true; } return false; }).catch(() => {});
+}
+function leaveLobby() { inLobby = false; stage.lob = false; stop(); }
+function modi() {
+  inLobby = true; const n = seats.filter(live).length; g.ui(el('div', { className: 'deck' }), el('div', { className: 'voll', style: 'position:relative' }, el('div', { className: 'kopf' }, el('h2', { textContent: 'Was spielt ihr?' }), btn('Zurück', lobby, 'hell')), el('div', { className: 'modi' }, Object.entries(MODES).map(([id, m]) => el('button', { className: 'modus', disabled: n < m.min, style: '--m:' + m.color, id: 'm-' + id, on: { click: () => { Sound.unlock(); Sound.play('tap'); solo(id); } } }, el('img', { src: `/img/modus-${id}.jpg`, alt: '' }), el('div', {}, el('h3', { textContent: m.name }), el('p', { textContent: n < m.min ? `Ab ${m.min} Spielern` : m.art })))))));
+}
+function besetzung(id) { const m = MODES[id]; g.humans = seats.filter(live); g.players = g.humans.map(p => ({ id: p.slot, bot: false, name: p.name, animal: p.animal, color: COLORS[p.slot].c })); if (m.bots && (bots || g.players.length < 2)) for (let i = 0; i < 5; i++) if (!g.players.some(p => p.id === i)) { const used = g.players.map(p => p.animal); g.players.push({ id: i, bot: true, name: BOTS[i], animal: ANIMALS.map(a => a[0]).find(a => !used.includes(a)), color: COLORS[i].c }); } g.players.sort((a, b) => a.id - b.id); }
+const wrap = async f => { running = true; leaveLobby(); try { await f(); } catch (e) { if (!(e instanceof Abort)) { console.error(e); g.fehler = String(e?.stack || e); } } finally { paused = false; $('#pause')?.remove(); for (const s of seats) { s.scr = s.upd = null; } running = false; task = null; $('#dreh').hidden = true; g.idle = null; lobby(); for (const s of seats) if (s.on) resend(s); } };
+async function einModus(id, runde) {
+  g.idle = null; besetzung(id); if (!g.players.length) throw new Abort(); const M = MODES[id], mod = PLAY[id]; stage.clear(); g.hud(false); Sound.music('ruhe'); mod.setup(g);
+  await g.ready({ title: M.name, text: M.text, how: M.how }, (faces, go) => g.ui(el('div', { className: 'karte', style: '--m:' + M.color }, el('div', { className: 'art', textContent: runde || M.art }), el('h2', { textContent: M.name }), el('p', { textContent: M.text }), el('ul', {}, M.how.map(t => el('li', { textContent: t }))), el('div', { className: 'fuss' }, faces, btn('Los geht’s', () => go(), 'hell', { id: 'b-go' })))));
+  g.idle = null; const r = await mod.play(g); g.hud(false); Sound.play('ende'); return r; // {scores:{id:n}, unit, stars?, title}
+}
+async function ergebnis(id, r, inParty) {
+  const M = MODES[id], hum = Object.fromEntries(g.players.filter(p => !p.bot).map(p => [p.id, r.scores?.[p.id] ?? 0])), pts = {}; if (M.coop) for (const k in hum) pts[k] = 1 + r.stars; else for (const e of rank(hum)) pts[e.id] = e.pts;
+  if (inParty) { for (const k in pts) total[k] = (total[k] || 0) + pts[k]; party.i++; save(); } Sound.music('ruhe'); Sound.play(M.coop && !r.stars ? 'schlecht' : 'tusch'); if (!M.coop || r.stars) stage.konfetti(60);
+  const max = Math.max(1, ...Object.values(r.scores || {})), rows = M.coop ? null : g.players.map(p => ({ p, s: r.scores[p.id] ?? 0 })).sort((a, b) => b.s - a.s), win = rows?.filter(e => e.s === rows[0].s).map(e => e.p.name), last = inParty && party.i >= party.list.length;
+  const star = on => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 100 100'); const p = document.createElementNS(s.namespaceURI, 'path'); p.setAttribute('d', 'M50 6l13 28 31 4-23 21 6 31-27-15-27 15 6-31L6 38l31-4z'); p.setAttribute('fill', on ? '#ffc21a' : '#e9dcc0'); p.setAttribute('stroke-linejoin', 'round'); s.append(p); return s; };
+  return g.ready(p => { const e = rows && rank(hum).find(x => x.id === p.slot); return { title: M.coop ? (r.stars ? 'Geschafft!' : 'Knapp daneben') : e.place === 0 ? 'Gewonnen!' : `Platz ${e.place + 1}`, text: inParty ? `+${pts[p.slot] ?? 0} Partypunkte, zusammen ${total[p.slot] ?? 0}` : '', btn: last ? 'Zur Siegerehrung' : 'Weiter' }; }, (faces, go) => g.ui(el('div', { className: 'karte weiss', id: 'erg' }, el('h2', { textContent: M.coop ? r.title : win.length > 2 ? 'Unentschieden!' : win.join(' und ') + (win.length > 1 ? ' gewinnen!' : ' gewinnt!') }), M.coop && el('div', { className: 'sterne' }, [0, 1, 2].map(i => star(i < r.stars))), M.coop && el('p', { textContent: r.text }),
+    rows && el('div', { className: 'rang' }, rows.map(({ p, s }) => el('div', { className: p.bot ? 'bot' : '', style: '--c:' + p.color }, el('i', { style: `width:${s / max * 100}%` }), el('img', { src: pic(p.animal), alt: '' }), el('span', { textContent: p.name + (p.bot ? ' (Computer)' : '') }), el('b', { textContent: s + (r.unit || '') }), inParty && !p.bot ? el('em', { textContent: '+' + pts[p.id] }) : el('span')))),
+    el('div', { className: 'fuss' }, faces, el('div', { style: 'display:flex;gap:10px' }, !inParty && btn('Menü', () => go('menu'), 'hell'), !inParty && btn('Anderer Modus', () => go('modi'), 'hell'), btn(inParty ? 'Weiter' : 'Nochmal', () => go(), 'rot', { id: 'b-weiter' }))))));
+}
+const solo = id => wrap(async () => { for (;;) { const r = await einModus(id), w = await ergebnis(id, r, false); if (w === 'menu') return; if (w === 'modi') { setTimeout(modi); return; } } });
+function newParty(len) { total = {}; stats = {}; party = { list: playlist(len, seats.filter(live).length), i: 0 }; runParty(); }
+const runParty = () => wrap(async () => { save(); while (party.i < party.list.length) { const id = party.list[party.i]; if (seats.filter(live).length < MODES[id].min) { party.i++; continue; } const r = await einModus(id, `Spiel ${party.i + 1} von ${party.list.length}`); await ergebnis(id, r, true); } await siegerehrung(); party = null; save(); });
+async function siegerehrung() {
+  g.humans = seats.filter(s => s.slot in total || live(s)); g.players = g.humans.map(p => ({ id: p.slot, name: p.name, animal: p.animal, color: COLORS[p.slot].c })); const R = rank(Object.fromEntries(g.players.map(p => [p.id, total[p.id] || 0]))), A = awards(stats, g.players.map(p => p.id)); if (!R.length) return;
+  stage.clear(); g.ui(el('h1', { className: 'ehre', textContent: 'Siegerehrung' })); g.padAll({ s: 'wait', title: 'Trommelwirbel …', text: 'Schau aufs iPad' }); Sound.music(null); const b = buehne.podest(g, R); await b.auf(); Sound.play('tusch'); stage.konfetti(140); Sound.music('wild'); const w = R.filter(e => e.place === 0).map(e => g.p(e.id).name);
+  g.idle = b.draw; await g.ready(p => { const e = R.find(x => x.id === p.slot); return { title: A[p.slot].title, text: `Platz ${e.place + 1} mit ${e.s} Punkten. ${A[p.slot].sub}.`, btn: 'Fertig' }; }, (f, go) => g.ui(el('h1', { className: 'ehre', textContent: w.join(' und ') + (w.length > 1 ? ' gewinnen die Party!' : ' gewinnt die Party!') }), el('div', { className: 'titel' }, b.order.map(id => el('div', { style: '--c:' + g.p(id).color }, el('b', { textContent: A[id].title }), el('small', { textContent: A[id].sub })))), el('div', { className: 'unten' }, btn('Zurück zum Start', () => go(), 'rot', { id: 'b-ende' }))));
+}
+function pause() { if (paused || !running) return; paused = true; Sound.play('tap'); const zu = () => { paused = false; $('#pause')?.remove(); }; document.body.append(el('div', { id: 'pause', className: 'karte weiss', style: 'z-index:12;width:min(440px,90%)' }, el('h2', { textContent: 'Pause' }), btn('Weiterspielen', zu, 'rot'), btn('Spiel beenden', () => { zu(); stop(); }, 'hell', { style: 'background:var(--creme)' }))); }
+$('#b-pause').addEventListener('click', pause);
+connect(); lobby(); requestAnimationFrame(frame); setInterval(() => { if (inLobby && $('.start')) { const j = seats.map(s => s.slot + ':' + live(s)).join(); if (j !== g.lj) { g.lj = j; lobby(); } } }, 1000);
