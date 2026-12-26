@@ -1,8 +1,8 @@
 // Direktverbindung zwischen iPad und Handys (WebRTC). Der PeerJS-Dienst hilft nur beim Finden.
 // Beide Klassen verhalten sich wie ein WebSocket, die Raumregeln laufen auf dem iPad.
-import config from './config.js'; import { Room, ID, MAX_LEN } from './room.js';
+import config from './config.js'; import { BASIS } from './look.js'; import { Room, ID, MAX_LEN } from './room.js';
 const name = code => 'kruemelparty-' + code.toLowerCase(); let lib;
-const load = () => lib ??= new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL('../vendor/peerjs.min.js', import.meta.url).href; s.onload = () => ok(window.Peer); s.onerror = () => { lib = null; no(new Error('peerjs')); }; document.head.append(s); });
+const load = () => lib ??= new Promise((ok, no) => { const s = document.createElement('script'); s.src = BASIS + 'vendor/peerjs.min.js'; s.onload = () => ok(window.Peer); s.onerror = () => { lib = null; no(new Error('peerjs')); }; document.head.append(s); });
 class Sock {
   readyState = 0;
   open() { if (this.readyState) return; this.readyState = 1; this.onopen?.(); }
@@ -12,6 +12,7 @@ class Sock {
 let taken = 0;
 export class HostSock extends Sock {
   constructor(code, id, key) { super(); this.all = new Set(); const room = this.room = new Room(() => [...this.all]), me = this.me = { info: { role: 'host', id }, send: t => queueMicrotask(() => this.readyState === 1 && this.onmessage?.({ data: t })), close: () => {} };
+    if (!window.RTCPeerConnection) { setTimeout(() => this.shut(4100)); return; }
     load().then(Peer => {
       if (this.readyState) return; const p = this.peer = new Peer(name(code), { ...config.broker, token: key }); // gleicher Schlüssel: nach dem Neuladen gehört der Raum wieder uns
       p.on('open', () => { if (this.readyState) return; taken = 0; this.all.add(me); this.open(); room.join(me, key); });
@@ -26,7 +27,7 @@ export class HostSock extends Sock {
   }
   again() { clearTimeout(this.t); if (this.readyState === 1) this.t = setTimeout(() => { if (this.peer.disconnected && !this.peer.destroyed) { try { this.peer.reconnect(); } catch { this.again(); } } }, 1500); }
   send(t) { this.room.message(this.me, t); }
-  stop() { clearTimeout(this.t); document.removeEventListener('visibilitychange', this.wake); this.peer?.destroy(); }
+  stop() { clearTimeout(this.t); if (this.wake) document.removeEventListener('visibilitychange', this.wake); this.peer?.destroy(); }
 }
 let missing = 0;
 export class PadSock extends Sock {

@@ -4,13 +4,19 @@ export { T, mat, ball, cone, cyl, part };
 
 export class Stage {
   constructor(canvas) {
-    const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.NoToneMapping; this.dpr = Math.min(2, devicePixelRatio || 1); r.setPixelRatio(this.dpr);
+    const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.NoToneMapping; this.dpr = Math.min(2, devicePixelRatio || 1); r.setPixelRatio(this.dpr); this.stufe = this.dpr > 1 ? 0 : 1;
     const s = this.s = new T.Scene(); s.background = new T.Color('#ffd83c'); s.fog = new T.Fog('#ffd83c', 48, 88); this.cam = new T.PerspectiveCamera(30, 1.33, 1, 200);
     s.add(new T.HemisphereLight('#fffaf0', '#d99a5b', 1.75)); const l = this.sun = new T.DirectionalLight('#fff1d6', 2.3); l.position.set(-9, 22, 9); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); Object.assign(l.shadow.camera, { left: -17, right: 17, top: 15, bottom: -15, near: 4, far: 48 }); l.shadow.bias = -.0006; l.shadow.normalBias = .03; l.shadow.radius = 4; s.add(l, l.target);
     this.world = new T.Group(); s.add(this.world); this.boden(); this.fx = []; this.tags = new Map(); this.tagBox = document.getElementById('tags'); this.box = [-11, 11, -7, 7, 1.6]; this.pad = { l: .02, r: .02, t: .13, b: .03 }; this.shake = 0; this.slow = 0; this.n = 0;
     addEventListener('resize', () => this.size()); this.size();
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; });
   }
+  // Schwächere Geräte: erst weniger Bildpunkte, dann keine Schatten, dann noch gröber
+  sparen(n = 1) {
+    while (n--) { const u = this.stufe++; if (u === 0) this.dpr = Math.min(this.dpr, 1); else if (u === 1) { this.r.shadowMap.enabled = false; this.sun.castShadow = false; this.s.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); } else this.dpr = Math.max(this.grob(), this.dpr * .8); }
+    this.r.setPixelRatio(this.dpr); this.size(); this.n = 0;
+  }
+  grob() { return Math.min(1, 640 / innerWidth); }
   boden() { // Zimmerboden: sonniges Gelb mit großen Punkten, damit man Tiefe sieht
     const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#ffc93c'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#ffbb1f'; for (const [a, b] of [[64, 64], [192, 192]]) { x.beginPath(); x.arc(a, b, 34, 0, 7); x.fill(); }
     const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(26, 26); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const m = new T.Mesh(new T.PlaneGeometry(130, 130), new T.MeshLambertMaterial({ map: t, emissive: '#ffc93c', emissiveIntensity: .12 })); m.rotation.x = -Math.PI / 2; m.position.y = -7; m.receiveShadow = true; this.s.add(m);
@@ -38,7 +44,7 @@ export class Stage {
     const v = this.v ??= new T.Vector3(), put = (el, p, extra = '') => { v.copy(p).project(this.cam); el.style.transform = `translate(${((v.x + 1) / 2 * this.w).toFixed(1)}px,${((1 - v.y) / 2 * this.h).toFixed(1)}px) translate(-50%,-100%)${extra}`; };
     for (const t of this.tags.values()) { t.el.hidden = !!t.hide; if (!t.hide) put(t.el, t.p); } if (this.pops?.length) this.pops = this.pops.filter(o => { o.t += dt; o.p.y += dt * 1.6; put(o.el, o.p); o.el.style.opacity = Math.min(1, (1.1 - o.t) * 3); if (o.t > 1.1) o.el.remove(); return o.t <= 1.1; });
     if (!this.lost) this.r.render(this.s, this.cam);
-    this.n++; this.slow += (dt - this.slow) * .03; if (this.n > 150 && this.slow > .024 && this.dpr > 1) { this.dpr = Math.max(1, this.dpr - .25); this.r.setPixelRatio(this.dpr); this.size(); this.n = 0; } // schwächere iPads: weniger Bildpunkte
+    this.n++; this.slow += (dt - this.slow) * .03; if (this.n > 60 && this.slow > (this.stufe < 2 ? .024 : .031) && this.dpr > this.grob()) this.sparen(); // schwächere iPads: weniger Bildpunkte
   }
 }
 

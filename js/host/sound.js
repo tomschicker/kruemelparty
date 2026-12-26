@@ -1,7 +1,7 @@
 // Alle Töne werden erzeugt, es gibt keine Tondateien
 let ac, out, mus, on = true, song = null, next = 0, beat = 0;
 export const Sound = {
-  get on() { return on; },
+  get on() { return on; }, get wach() { return !!ac && ac.state === 'running'; },
   unlock() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); out = ac.createGain(); out.gain.value = on ? .9 : 0; const c = ac.createDynamicsCompressor(); out.connect(c); c.connect(ac.destination); mus = ac.createGain(); mus.gain.value = .3; mus.connect(out); setInterval(tick, 60); } if (ac.state !== 'running') ac.resume().catch(() => {}); },
   toggle() { on = !on; if (out) out.gain.setTargetAtTime(on ? .9 : 0, ac.currentTime, .05); return on; },
   music(n) { if (song === n) return; song = n; beat = 0; next = ac ? ac.currentTime + .1 : 0; },
