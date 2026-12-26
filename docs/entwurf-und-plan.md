@@ -36,3 +36,6 @@
 
 ## Erweiterung 1.1 (25.12.2026)
 Vom Nutzer ausgesucht: Chaosküche (Aufträge rufen, 3 Gerichte), Kekspoker (6 Runden, Einsatz nur Krümel), Merkmenü (6 Bestellungen, 3 bis 8 Speisen), Unter Mäusen (2 x 75 s, 20 Mäuse), Stille Post (alle gleichzeitig, so viele Schritte wie Personen). Partyabend: kurz 4, lang 6 ausgeloste Modi, höchstens ein langes Malspiel.
+
+## Erweiterung 1.4 (26.12.2026)
+Zwölf weitere Modi auf Wunsch des Nutzers, Krakelei ab zwei Personen (jeder malt zweimal). Mannschaftsspiele: gleich große Teams, der Computer füllt auf. Fernseher ohne WebGL 2: weiche Schatten, plastische Formen, Bildschärfe steigt selbst, solange es flüssig läuft.

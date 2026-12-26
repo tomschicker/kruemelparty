@@ -5,7 +5,7 @@ export { T, mat, ball, cone, cyl, part };
 export class Stage {
   constructor(canvas) {
     let r; const Q = location.search; this.art = 'WebGL 2'; // Reihenfolge: WebGL 2, WebGL 1 (Bündel für alte Geräte), gezeichnet
-    try { if (/[?&]flach\b/.test(Q) || store.get('flach') === '1') throw new Error('selbst gewählt'); r = new T.WebGLRenderer({ canvas, antialias: !/[?&]alt\b/.test(Q) && !!window.WebGL2RenderingContext, powerPreference: 'high-performance' }); if (!r.getContext()) throw new Error('kein WebGL'); const x = r.getContext(); if (r.capabilities.isWebGL2 === false) this.art = 'WebGL 1'; try { const d = x.getExtension('WEBGL_debug_renderer_info'); this.chip = String(x.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : x.RENDERER)).slice(0, 60); } catch { this.chip = ''; } }
+    try { if (/[?&]flach\b/.test(Q) || store.get('flach') === '1') throw new Error('selbst gewählt'); r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); if (!r.getContext()) throw new Error('kein WebGL'); const x = r.getContext(); if (r.capabilities.isWebGL2 === false) this.art = 'WebGL 1'; try { const d = x.getExtension('WEBGL_debug_renderer_info'); this.chip = String(x.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : x.RENDERER)).slice(0, 60); } catch { this.chip = ''; } }
     catch (e) { const neu = canvas.cloneNode(); canvas.replaceWith(neu); canvas = neu; r = new Flach(canvas); this.art = 'gezeichnet'; this.chip = String(e.message || e).slice(0, 60); }
     this.r = r; this.schwach = this.art !== 'WebGL 2'; setSpar(this.art === 'WebGL 1'); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.NoToneMapping; this.dpr = Math.min(2, devicePixelRatio || 1); r.setPixelRatio(this.dpr); this.stufe = this.dpr > 1 ? 0 : 1;
     const s = this.s = new T.Scene(); s.background = new T.Color('#ffd83c'); s.fog = new T.Fog('#ffd83c', 48, 88); this.cam = new T.PerspectiveCamera(30, 1.33, 1, 200);
@@ -19,7 +19,15 @@ export class Stage {
     while (n--) { const u = this.stufe++; if (u === 0) this.dpr = Math.min(this.dpr, 1); else if (u === 1) { this.r.shadowMap.enabled = false; this.sun.castShadow = false; this.s.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); } else this.dpr = Math.max(this.grob(), this.dpr * .8); }
     this.r.setPixelRatio(this.dpr); this.size(); this.n = 0;
   }
-  grob() { return Math.min(1, (this.schwach ? 480 : 640) / innerWidth); }
+  grob() { return Math.min(1, (this.r.flach ? 600 : 640) / innerWidth); }
+  // Läuft es flüssig, darf das Bild schrittweise schärfer werden; ruckelt es danach, geht es zurück und bleibt dort
+  schaerfer() { const max = Math.min(2, devicePixelRatio || 1) * (innerWidth <= 1000 ? 1 : .999); if (this.deckel || this.dpr >= max) return; this.dpr = Math.min(max, this.dpr * 1.25); this.r.setPixelRatio(this.dpr); this.size(); this.n = 0; this.probe = true; }
+  // Weiche runde Schatten, wenn der Fernseher keine echten rechnen kann
+  schatten() {
+    if (this.r.shadowMap.enabled && !this.r.flach) return; if (!this.fleck) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, 'rgba(45,26,62,.42)'); g.addColorStop(.6, 'rgba(45,26,62,.26)'); g.addColorStop(1, 'rgba(45,26,62,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; this.fleck = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }); this.fleck.userData.schatten = c; this.fleckGeo = new T.PlaneGeometry(2, 2); this.kasten = new T.Box3(); this.mass = new T.Vector3(); }
+    for (const o of [...this.world.children]) { if (!o.isGroup || o.userData.sch !== undefined) continue; const b = this.kasten.setFromObject(o), q = b.getSize(this.mass), rr = Math.max(q.x, q.z) / 2; if (!isFinite(rr) || rr > 2.9 || rr < .15 || q.y < .1) { o.userData.sch = null; continue; } const m = new T.Mesh(this.fleckGeo, this.fleck), s = Math.min(2.1, rr * (o.userData.body ? .95 : 1.12)); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; o.userData.sch = m; m.userData = { sch: null, von: o, s, dx: (b.min.x + b.max.x) / 2 - o.position.x, dz: (b.min.z + b.max.z) / 2 - o.position.z, oben: !o.userData.body }; this.world.add(m); (this.flecken ??= []).push(m); }
+    if (this.flecken) this.flecken = this.flecken.filter(m => { const u = m.userData, o = u.von; if (o.parent !== this.world) { m.removeFromParent(); return false; } const h = Math.max(0, o.position.y), k = u.s / (1 + h * .35); m.visible = o.visible && o.position.y > -.4; m.position.set(o.position.x + (u.oben ? u.dx : 0) + .16, .035, o.position.z + (u.oben ? u.dz : 0) + .1); m.scale.set(k, k * .92, 1); return true; });
+  }
   boden() { // Zimmerboden: sonniges Gelb mit großen Punkten, damit man Tiefe sieht
     const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#ffc93c'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#ffbb1f'; for (const [a, b] of [[64, 64], [192, 192]]) { x.beginPath(); x.arc(a, b, 34, 0, 7); x.fill(); }
     const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(26, 26); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const m = new T.Mesh(new T.PlaneGeometry(130, 130), new T.MeshLambertMaterial({ map: t, emissive: '#ffc93c', emissiveIntensity: .12 })); m.rotation.x = -Math.PI / 2; m.position.y = -7; m.receiveShadow = true; this.s.add(m);
@@ -46,8 +54,8 @@ export class Stage {
     this.shake *= Math.exp(-6 * dt); const k = this.shake; this.cam.position.copy(this.home); if (k > .01) this.cam.position.add(new T.Vector3((Math.random() - .5) * k, (Math.random() - .5) * k, 0)); this.cam.updateMatrixWorld();
     const v = this.v ??= new T.Vector3(), put = (el, p, extra = '') => { v.copy(p).project(this.cam); el.style.transform = `translate(${((v.x + 1) / 2 * this.w).toFixed(1)}px,${((1 - v.y) / 2 * this.h).toFixed(1)}px) translate(-50%,-100%)${extra}`; };
     for (const t of this.tags.values()) { t.el.hidden = !!t.hide; if (!t.hide) put(t.el, t.p); } if (this.pops?.length) this.pops = this.pops.filter(o => { o.t += dt; o.p.y += dt * 1.6; put(o.el, o.p); o.el.style.opacity = Math.min(1, (1.1 - o.t) * 3); if (o.t > 1.1) o.el.remove(); return o.t <= 1.1; });
-    if (!this.lost) this.r.render(this.s, this.cam);
-    this.n++; this.slow += (dt - this.slow) * .03; if (this.n > 60 && this.slow > (this.stufe < 2 ? .024 : .031) && this.dpr > this.grob()) this.sparen(); // schwächere iPads: weniger Bildpunkte
+    this.schatten(); if (!this.lost) this.r.render(this.s, this.cam);
+    this.n++; this.slow += (dt - this.slow) * .03; if (this.n > 60 && this.slow > (this.stufe < 2 ? .024 : .031) && this.dpr > this.grob()) { if (this.probe) this.deckel = true; this.sparen(); } else if (this.n > 200 && this.stufe >= 2 && dt && this.slow < .0185) this.schaerfer(); // schwächere iPads: weniger Bildpunkte
   }
 }
 

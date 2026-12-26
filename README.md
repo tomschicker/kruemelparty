@@ -4,8 +4,12 @@ Familien-Partyspiel für 2 bis 5 Personen. Das iPad ist der Bildschirm, jedes Ha
 
 **Spielen:** https://tomschicker.github.io/kruemelparty/ auf dem iPad in Safari öffnen, dann mit den Handys den QR-Code scannen.
 
-## Modi
-Katz und Mäuse, Tischkante, Kleckerei, Tortentransport, Krakelei*, Wer von uns?*, Chaosküche, Kekspoker, Merkmenü, Unter Mäusen und Stille Post*. Mit * ab drei Personen, die anderen ab zwei. Ein Partyabend lost vier oder sechs davon aus.
+## Modi (23)
+**Bewegung:** Tischfußball, Zuckerhockey, Völkerball, Fahnenklau, Katz und Mäuse, Tischkante, Hindernislauf, Seifenkisten, Minigolf, Kleckerei, Unter Mäusen, Finger weg!
+
+**Köpfchen und Team:** Tortentransport, Chaosküche, Krakelei, Stille Post*, Wer von uns?*, Krümeldieb*, Flunkerrunde*, Gleicher Gedanke, Kekspoker, Tortenauktion, Merkmenü
+
+Mit * ab drei Personen, die anderen ab zwei. Ein Partyabend lost vier oder sechs Modi aus.
 
 ## Am Fernseher
 Die Seite läuft auch im Browser eines Fernsehers. Bei Android TV einen Browser aus dem Play Store installieren, zum Beispiel TV Bro, und die Adresse oben öffnen. Bedient wird mit der Fernbedienung (Pfeile, OK, Zurück für Pause) oder vom ersten verbundenen Handy aus. Für den Ton einmal „Ton einschalten“ drücken. Alte Browser bekommen automatisch das Bündel aus `public/alt`, das `node alt.mjs` baut. Auf schwachen Geräten senkt das Spiel die Grafik von selbst. Kann der Grafikchip kein WebGL 2, nutzt es WebGL 1, und ganz ohne WebGL zeichnet `flach.js` die Szene in 2D. Von Hand geht das mit „Einfache Grafik“ auf der Startseite. Welche Technik läuft, steht klein unter dem Code.

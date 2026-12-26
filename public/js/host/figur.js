@@ -10,7 +10,7 @@ export function buendeln(g) {
 }
 export const mat = (c, o = {}) => { const k = c + JSON.stringify(o); if (!mats.has(k)) mats.set(k, spar ? new T.MeshLambertMaterial({ color: c, side: o.side ?? T.FrontSide }) : new T.MeshStandardMaterial({ color: c, roughness: .62, metalness: 0, ...o })); return mats.get(k); };
 const geo = (k, f) => { if (!geos.has(k)) geos.set(k, f()); return geos.get(k); };
-export const ball = () => geo('b', () => spar ? new T.SphereGeometry(1, 12, 8) : new T.SphereGeometry(1, 24, 18)), cone = () => geo('c', () => new T.ConeGeometry(1, 1, 18)), cyl = () => geo('z', () => new T.CylinderGeometry(1, 1, 1, 36));
+export const ball = () => geo('b', () => spar ? new T.SphereGeometry(1, 16, 12) : new T.SphereGeometry(1, 24, 18)), cone = () => geo('c', () => new T.ConeGeometry(1, 1, 18)), cyl = () => geo('z', () => new T.CylinderGeometry(1, 1, 1, 36));
 export function part(g, ge, m, x, y, z, sx, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) { const e = new T.Mesh(ge, m); e.position.set(x, y, z); e.scale.set(sx, sy, sz); e.rotation.set(rx, ry, rz); e.castShadow = true; g.add(e); return e; }
 const FUR = { maus: '#a9a3b5', hase: '#f3ead9', igel: '#d9ad7c', frosch: '#7bc043', ente: '#ffd83d', schwein: '#f7a6b4', baer: '#8b5a34', fuchs: '#ee7b2b', katze: '#5d5a6e' };
 

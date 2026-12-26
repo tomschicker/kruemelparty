@@ -11,7 +11,7 @@ const send = d => link?.send({ d }), buzz = v => { try { navigator.vibrate?.(v);
 let lock; const awake = async () => { try { if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen'); } catch { /* nicht verfügbar */ } };
 document.addEventListener('visibilitychange', () => { send({ a: 'away', v: document.hidden }); if (!document.hidden && started) awake(); });
 for (const n of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
-document.addEventListener('touchmove', e => { if (!e.target.closest?.('.roll')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (!e.target.closest?.('.roll, input[type=range]')) e.preventDefault(); }, { passive: false });
 setInterval(() => send({ a: 'h' }), 3000);
 
 function ask(msg) { const i = el('input', { placeholder: 'Code', maxLength: 4, autocapitalize: 'characters', autocomplete: 'off', ariaLabel: 'Code vom iPad' }); const go = () => { const c = i.value.trim().toUpperCase(); if (/^[A-HJ-NP-Z]{4}$/.test(c)) { history.replaceState(null, '', '#' + c); connect(c); } else i.focus(); }; me = null; cur = null; paintMe(); lage(); net.hidden = true;
@@ -25,12 +25,12 @@ function connect(code) {
     msg: m => { if (m.t === 'host') { net.textContent = 'Das iPad ist gerade nicht erreichbar …'; net.hidden = m.on; if (m.on) send({ a: 'hi' }); } else if (m.t === 'm') { const d = m.d; if (d.v) buzz(d.v); if ('p' in d) halt(d.p); if (d.u) update?.(d.u); if (d.s) screen(d); } },
   });
 }
-const paintMe = () => { document.body.style.setProperty('--c', me ? COLORS[me.slot].c : '#ffd83c'); document.body.classList.toggle('me', !!me); $('meta[name=theme-color]').content = me ? COLORS[me.slot].c : '#ffd83c'; };
+const paintMe = team => { document.body.style.setProperty('--c', team === 0 || team === 1 ? ['#e5324b', '#2474e5'][team] : me ? COLORS[me.slot].c : '#ffd83c'); document.body.classList.toggle('me', !!me); $('meta[name=theme-color]').content = me ? COLORS[me.slot].c : '#ffd83c'; };
 let update = null, again = null, gedreht = false;
 // Im Spiel liegt die Seite immer quer. Steht das Handy hochkant (Drehsperre), wird sie um 90 Grad gedreht gezeichnet.
 // Beim Tippen (Name, Raten) bleibt sie, wie das Handy gehalten wird, damit die Tastatur passt.
 function lage() {
-  const frei = !cur || !me || cur.frei || ['join', 'lobby', 'guess'].includes(cur.s), hoch = innerHeight > innerWidth, B = document.body; gedreht = hoch && !frei;
+  const frei = !cur || !me || cur.frei || ['join', 'lobby', 'guess', 'tippen'].includes(cur.s), hoch = innerHeight > innerWidth, B = document.body; gedreht = hoch && !frei;
   B.classList.toggle('dreh', gedreht); B.classList.toggle('quer', gedreht || !hoch); B.style.setProperty('--w', (gedreht ? innerHeight : innerWidth) + 'px'); B.style.setProperty('--h', (gedreht ? innerWidth : innerHeight) + 'px');
   if (document.fullscreenElement) { try { if (frei) screen_.unlock(); else screen_.lock('landscape').catch(() => {}); } catch { /* nur Android kann das */ } }
 }
@@ -38,13 +38,13 @@ const screen_ = window.screen.orientation, ort = e => gedreht ? [e.clientY, inne
 addEventListener('resize', lage); document.addEventListener('fullscreenchange', lage);
 function screen(d) {
   if ('me' in d) { me = d.me; paintMe(); } if (cur && cur.s === d.s && cur.n === d.n && d.s !== 'join' && d.s !== 'lobby') { cur.halt = d.halt; if (d.halt) halt(d.pause); else $('#halt')?.remove(); return; } // nach kurzem Aussetzer dieselbe Seite behalten
-  const typing = d.s === 'join' && cur?.s === 'join'; if (typing) { cur = d; update?.(d); return; } cur = d; update = again = null; lage(); (S[d.s] || S.wait)(d); if (d.halt) halt(d.pause);
+  const typing = d.s === 'join' && cur?.s === 'join'; if (typing) { cur = d; update?.(d); return; } cur = d; update = again = null; lage(); paintMe(d.team); (S[d.s] || S.wait)(d); if (d.halt) halt(d.pause);
 }
 const uhr = (e, t) => { const end = performance.now() + t * 1000, f = () => { e.textContent = Math.max(0, Math.ceil((end - performance.now()) / 1000)); }; f(); timer = setInterval(f, 250); };
 function tiere(sel, taken, pick) { return el('div', { className: 'tiere' }, ...ANIMALS.map(([a, n]) => el('button', { type: 'button', className: a === sel ? 'an' : '', disabled: taken.includes(a) && a !== sel, ariaLabel: n, on: { click: () => pick(a) } }, el('img', { src: pic(a), alt: '' })))); }
 // Seiten für die Spielleitung
 let modusliste = false; const tu = (t, was, o = {}) => el('button', { className: 'kn ' + (o.c || ''), id: 'c-' + (o.id || was), disabled: !!o.aus, textContent: t, on: { click: () => { modusliste = false; awake(); buzz(20); send({ a: 'chef', tu: was, id: o.id }); } } });
-function modi(d) { const m = mid(el('h2', { textContent: 'Was spielt ihr?' }), el('div', { className: 'chef' }, ...d.liste.map(x => tu(x.name, 'modus', { id: x.id, aus: !x.ok, c: 'hell' }))), tu(d.bots ? 'Computer spielt mit: an' : 'Computer spielt mit: aus', 'bots'), el('button', { className: 'kn', textContent: 'Zurück', on: { click: () => { modusliste = false; S.lobby({ ...d, offen: false }); } } })); show(m); m.classList.add('roll'); }
+function modi(d) { const m = mid(el('h2', { textContent: 'Was spielt ihr?' }), ...[...new Set(d.liste.map(x => x.gr))].flatMap(gr => [el('p', { className: 'gross', textContent: gr }), el('div', { className: 'chef' }, ...d.liste.filter(x => x.gr === gr).map(x => tu(x.name, 'modus', { id: x.id, aus: !x.ok, c: 'hell' })))]), tu(d.bots ? 'Computer spielt mit: an' : 'Computer spielt mit: aus', 'bots'), el('button', { className: 'kn', textContent: 'Zurück', on: { click: () => { modusliste = false; S.lobby({ ...d, offen: false }); } } })); show(m); m.classList.add('roll'); }
 function halt(an) { $('#halt')?.remove(); if (!me) return; const weg = $('#haltkarte'); weg?.remove(); if (an) app.append(el('div', { id: 'haltkarte' }, el('h2', { textContent: 'Pause' }), tu('Weiterspielen', 'los'), tu('Spiel beenden', 'ende', { c: 'hell' }))); else if (cur?.halt) app.append(el('button', { id: 'halt', ariaLabel: 'Pause', on: { click: () => send({ a: 'chef', tu: 'pause' }) } }, el('i'), el('i'))); }
 const S = {
   join(d) {
@@ -59,7 +59,7 @@ const S = {
   wait(d) { show(mid(d.pic !== false && me && el('div', { className: 'ich' }, el('img', { src: pic(me.animal), alt: '' })), el('h2', { textContent: d.title || 'Schau aufs iPad' }), d.text && el('p', { className: 'gross', textContent: d.text }))); },
   stick(d) {
     const T = el('b'), N = el('span'), nob = el('i'), base = el('div', { id: 'stick' }, nob), feld = el('div', { id: 'feld' }, base), cd = el('i'), lab = el('span'), kn = el('div', { id: 'knopf', role: 'button', ariaLabel: d.btn }, cd, lab), dr = el('div', { id: 'dr' }, kn);
-    show(el('div', { id: 'pad' }, el('header', {}, T, N), feld, dr)); let st = { x: 0, y: 0, b: false, c: d.c || 0 }, last = '', at = 0, wait = 0, cool = d.cd || 0, until = 0;
+    show(el('div', { id: 'pad', className: d.nur ? 'nur' : '' }, el('header', {}, T, N), feld, dr)); let st = { x: 0, y: 0, b: false, c: d.c || 0 }, last = '', at = 0, wait = 0, cool = d.cd || 0, until = 0;
     const flush = () => { wait = 0; at = performance.now(); const m = { a: 'i', ...st }, j = JSON.stringify(m); if (j !== last) { last = j; send(m); } }, push = now => { const r = 33 - (performance.now() - at); if (now || r <= 0) { clearTimeout(wait); flush(); } else if (!wait) wait = setTimeout(flush, r); };
     let sid = null, o = null; const R = 62, mv = e => { const [ex, ey] = ort(e); let x = (ex - o[0]) / R, y = (ey - o[1]) / R; const l = Math.hypot(x, y); if (l > 1) { if (l > 1.5) { o[0] += (x - x / l * 1.5) * R; o[1] += (y - y / l * 1.5) * R; place(); } x /= l; y /= l; } nob.style.transform = `translate(${x * R}px,${y * R}px)`; const q = l < .16 ? 0 : 1; st.x = Math.round(x * q * 100) / 100; st.y = Math.round(y * q * 100) / 100; push(); };
     const place = () => { base.style.left = o[0] - feld.offsetLeft + 'px'; base.style.top = o[1] - feld.offsetTop + 'px'; }, reset = () => { sid = null; base.style.left = base.style.top = nob.style.transform = ''; st.x = st.y = 0; push(true); };
@@ -95,7 +95,7 @@ const S = {
   },
   // Kekspoker: Tasse gedrückt halten, um den eigenen Keks zu sehen
   poker(d) {
-    const zahl = el('b', { textContent: d.keks }), cup = el('div', { id: 'tasse', role: 'button', ariaLabel: 'Tasse anheben' }, zahl, el('span', { textContent: 'Halten zum Schauen' })), N = el('p', { className: 'gross' }), K = el('h2'), O = el('div', { className: 'wahl' }), up = v => () => cup.classList.toggle('auf', v);
+    const zahl = el('b', { textContent: d.wort || d.keks, className: d.wort ? 'wort' : '' }), cup = el('div', { id: 'tasse', role: 'button', ariaLabel: 'Tasse anheben' }, zahl, el('span', { textContent: 'Halten zum Schauen' })), N = el('p', { className: 'gross' }), K = el('h2'), O = el('div', { className: 'wahl' }), up = v => () => cup.classList.toggle('auf', v);
     cup.addEventListener('pointerdown', e => { try { cup.setPointerCapture(e.pointerId); } catch { /* egal */ } up(true)(); }); for (const n of ['pointerup', 'pointercancel']) cup.addEventListener(n, up(false)); show(el('div', { id: 'pok' }, cup, el('div', {}, K, N, O)));
     update = u => { if ('krumen' in u) K.textContent = `${u.krumen} Krümel`; if ('note' in u) N.textContent = u.note; if (u.opts) O.replaceChildren(...u.opts.map(o => el('button', { textContent: o.t, on: { click: () => { O.replaceChildren(); buzz(20); send({ a: 'opt', n: d.n, w: o.a, zug: u.zug }); } } }))); };
   },
@@ -103,6 +103,17 @@ const S = {
   menue(d) {
     const L = [], Z = el('div', { className: 'zettel' }), u = el('span', { id: 'uhr' }), zu = el('button', { className: 'kn', textContent: 'Zurück', on: { click: () => { if (!done) { L.pop(); draw(); } } } }), G = el('div', { className: 'karte' + (d.karte.length > 6 ? ' neun' : '') }, ...d.karte.map(([n, t], i) => el('button', { ariaLabel: t, on: { click: () => { if (done || L.length >= d.len) return; L.push(i); buzz(12); draw(); if (L.length === d.len) { done = true; send({ a: 'seq', n: d.n, v: L }); zu.textContent = 'Abgegeben'; zu.disabled = true; } } } }, el('img', { src: speise(n), alt: '' })))); let done = false;
     const draw = () => Z.replaceChildren(...Array.from({ length: d.len }, (_, i) => el('i', {}, L[i] === undefined ? '' : el('img', { src: speise(d.karte[L[i]][0]), alt: d.karte[L[i]][1] })))); draw(); show(el('div', { id: 'menue' }, el('div', {}, u, Z, zu), G)); uhr(u, d.time); again = () => { if (done) send({ a: 'seq', n: d.n, v: L }); };
+  },
+  // Freie Antwort tippen
+  tippen(d) {
+    const i = el('input', { placeholder: 'Deine Antwort', maxLength: 40, autocomplete: 'off', id: 'tipp', ariaLabel: 'Deine Antwort' }), u = el('span', { id: 'uhr' }), h = el('p', { className: 'luecke klein', textContent: d.title }), msg = el('p', { className: 'gross', textContent: d.text }), b = el('button', { className: 'kn hell', id: 'tippgo', textContent: 'Fertig', on: { pointerdown: e => e.preventDefault(), click: () => go() } }); let t = 0; const go = () => { const v = i.value.trim(); if (!v) { i.focus(); return; } clearTimeout(t); send({ a: 't', n: d.n, t: v }); };
+    i.addEventListener('keydown', e => e.key === 'Enter' && go()); i.setAttribute('enterkeyhint', 'done'); i.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => send({ a: 't', n: d.n, t: i.value, entwurf: true }), 250); }); off.push(() => clearTimeout(t)); const m = mid(u, h, i, b, msg); m.classList.add('tipp'); m.style.marginTop = '0'; show(m); uhr(u, d.time);
+    update = v => { if (v.nein) { msg.textContent = v.nein[0]; msg.classList.add('fehler'); buzz(120); i.select(); } if (v.ok) { i.disabled = b.disabled = true; i.blur(); msg.classList.remove('fehler'); msg.textContent = 'Abgeschickt! Warte auf die anderen.'; } };
+  },
+  // Tortenauktion: geheimes Gebot
+  gebot(d) {
+    let v = 0, done = false; const Z = el('b', { id: 'zahl' }), u = el('span', { id: 'uhr' }), r = el('input', { type: 'range', min: 0, max: d.max, value: 0, step: 1, ariaLabel: 'Gebot in Talern' }), set = n => { if (done) return; v = Math.max(0, Math.min(d.max, n)); r.value = v; Z.textContent = v; }, go = () => { if (done) return; done = true; for (const x of [r, b, mi, pl]) x.disabled = true; b.textContent = v ? `${v} Taler geboten` : 'Gepasst'; buzz(20); send({ a: 'opt', n: d.n, v }); }, b = el('button', { className: 'kn hell', id: 'bieten', textContent: 'Bieten', on: { click: go } }), mi = el('button', { textContent: '−', ariaLabel: 'Weniger', on: { click: () => set(v - 1) } }), pl = el('button', { textContent: '+', ariaLabel: 'Mehr', on: { click: () => set(v + 1) } }); r.addEventListener('input', () => set(+r.value)); set(0);
+    show(el('div', { className: 'mid gebot' }, el('p', { className: 'gross' }, d.text + ' ', u), el('div', {}, mi, Z, pl), r, b, el('small', { textContent: `Du hast ${d.max} Taler.` }))); uhr(u, d.time); again = () => { if (done) send({ a: 'opt', n: d.n, v }); }; const bis = setTimeout(go, d.time * 1000); off.push(() => clearTimeout(bis));
   },
   // Stille Post: Bild ansehen und beschreiben
   text(d) {
