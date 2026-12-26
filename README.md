@@ -4,10 +4,10 @@ Familien-Partyspiel für 2 bis 5 Personen. Das iPad ist der Bildschirm, jedes Ha
 
 **Spielen:** https://tomschicker.github.io/kruemelparty/ auf dem iPad in Safari öffnen, dann mit den Handys den QR-Code scannen.
 
-## Modi (23)
+## Modi (24)
 **Bewegung:** Tischfußball, Zuckerhockey, Völkerball, Fahnenklau, Katz und Mäuse, Tischkante, Hindernislauf, Seifenkisten, Minigolf, Kleckerei, Unter Mäusen, Finger weg!
 
-**Köpfchen und Team:** Tortentransport, Chaosküche, Krakelei, Stille Post*, Wer von uns?*, Krümeldieb*, Flunkerrunde*, Gleicher Gedanke, Kekspoker, Tortenauktion, Merkmenü
+**Köpfchen und Team:** Tortentransport, Chaosküche, Krakelei, Stille Post*, Wer von uns?*, Krümeldieb*, Flunkerrunde*, Schätzmeister, Gleicher Gedanke, Kekspoker, Tortenauktion, Merkmenü
 
 Mit * ab drei Personen, die anderen ab zwei. Ein Partyabend lost vier oder sechs Modi aus.
 

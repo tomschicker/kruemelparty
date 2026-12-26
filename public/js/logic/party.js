@@ -23,9 +23,10 @@ export const MODES = {
   flunker: { name: 'Flunkerrunde', art: 'Erfinden und durchschauen', min: 3, bots: false, color: '#087f5b', text: 'Erfinde eine falsche Antwort, die echt klingt. Und finde selbst die richtige.', how: ['Schreib eine Flunkerei auf die Frage', 'Dann tippst du auf die Antwort, die du für echt hältst', 'Richtig: 2 Punkte. Fällt jemand auf dich rein: 1 Punkt'] },
   auktion: { name: 'Tortenauktion', art: 'Bieten und bluffen', min: 2, bots: false, color: '#b08900', text: 'Acht Überraschungspakete, zwanzig Taler. Torte oder alte Socke?', how: ['Alle bieten heimlich, das höchste Gebot bekommt das Paket', 'Bieten zwei gleich viel, geht das Paket kaputt', 'Jedes Mal durfte einer heimlich hineinschauen', 'Übrige Taler zählen am Ende halb'] },
   gedanke: { name: 'Gleicher Gedanke', art: 'Alle denken gleich', min: 2, bots: false, color: '#364fc7', text: 'Schreib das Erste, was dir einfällt. Punkte gibt es, wenn andere dasselbe schreiben.', how: ['Stichwort lesen, Antwort tippen', 'Für jeden mit der gleichen Antwort bekommst du einen Punkt', 'Denk so, wie die anderen denken'] },
+  schaetz: { name: 'Schätzmeister', art: 'Rund um Welt und Geschichte', min: 2, bots: false, color: '#0b7285', text: 'Wie hoch, wie weit, wann war das? Wer am nächsten dran ist, gewinnt.', how: ['Frage lesen und deine Zahl eintippen, ganz ohne Hilfe', 'Am nächsten dran: 3 Punkte, danach 2 und 1', 'Genau getroffen: 2 Punkte extra'] },
 };
 // Ungefähre Minuten je Modus, damit der Partyabend nicht ausufert
-const MIN = { katz: 5, kante: 3, klecks: 3, torte: 4, krakel: 6, wer: 3, kueche: 3, poker: 4, menue: 3, maeuse: 3, post: 6, fuss: 3, hockey: 3, voelker: 2, fahne: 2, lauf: 3, kiste: 3, golf: 4, finger: 2, dieb: 5, flunker: 5, auktion: 4, gedanke: 4 }, STILL = ['krakel', 'wer', 'poker', 'menue', 'post', 'dieb', 'flunker', 'auktion', 'gedanke'], MALEN = ['krakel', 'post'];
+const MIN = { katz: 5, kante: 3, klecks: 3, torte: 4, krakel: 6, wer: 3, kueche: 3, poker: 4, menue: 3, maeuse: 3, post: 6, fuss: 3, hockey: 3, voelker: 2, fahne: 2, lauf: 3, kiste: 3, golf: 4, finger: 2, dieb: 5, flunker: 5, auktion: 4, gedanke: 4, schaetz: 4 }, STILL = ['krakel', 'wer', 'poker', 'menue', 'post', 'dieb', 'flunker', 'auktion', 'gedanke', 'schaetz'], MALEN = ['krakel', 'post'];
 export function playlist(len, humans, rnd = Math.random) {
   const n = len === 'kurz' ? 4 : 6, ok = shuffle(Object.keys(MODES).filter(m => humans >= MODES[m].min && (len !== 'kurz' || MIN[m] <= 4)), rnd), take = [];
   for (const m of ok) if (!(MALEN.includes(m) && take.some(t => MALEN.includes(t)))) take.push(m); // höchstens ein langes Malspiel
@@ -33,13 +34,14 @@ export function playlist(len, humans, rnd = Math.random) {
   while (a.length || b.length) { if (a.length) out.push(a.shift()); if (b.length) out.push(b.shift()); } return out;
 }
 // Zwei Seiten in der Auswahl
-export const SEITEN = [['Bewegung', ['fuss', 'hockey', 'voelker', 'fahne', 'katz', 'kante', 'lauf', 'kiste', 'golf', 'klecks', 'maeuse', 'finger']], ['Köpfchen und Team', ['torte', 'kueche', 'krakel', 'post', 'wer', 'dieb', 'flunker', 'gedanke', 'poker', 'auktion', 'menue']]];
+export const SEITEN = [['Bewegung', ['fuss', 'hockey', 'voelker', 'fahne', 'katz', 'kante', 'lauf', 'kiste', 'golf', 'klecks', 'maeuse', 'finger']], ['Köpfchen und Team', ['torte', 'kueche', 'krakel', 'post', 'wer', 'dieb', 'flunker', 'schaetz', 'gedanke', 'poker', 'auktion', 'menue']]];
 // Platzpunkte 5,4,3,2,1; Gleichstand bekommt den besseren Platz
 export function rank(scores) { const v = Object.entries(scores).map(([id, s]) => ({ id: +id, s })).sort((a, b) => b.s - a.s); return v.map(e => { const place = v.findIndex(o => o.s === e.s); return { ...e, place, pts: Math.max(1, 5 - place) }; }); }
 export const TITLES = {
   kekse: ['Oberster Keksdieb', 'Kekse stibitzt'], pfote: ['Schnellste Pfote', 'Mäuse erwischt'], retter: ['Tassenheber der Herzen', 'Freunde befreit'], rempel: ['Rempelkönig', 'Rempler gelandet'],
   klecks: ['Größter Kleckerer', 'Prozent bekleckert'], bremse: ['Fels am Tablett', 'Sekunden gebremst'], raten: ['Schnellster Rater', 'Bilder erkannt'], maler: ['Meisterwerk am Kühlschrank', 'Treffer als Maler'], orakel: ['Familienorakel', 'Mal richtig gelegen'], star: ['Gesprächsthema des Abends', 'Mal gewählt'],
   koch: ['Sternekoch', 'Handgriffe erledigt'], bluff: ['Pokerface', 'Mal erfolgreich geblufft'], merk: ['Elefantengedächtnis', 'Speisen gemerkt'], spion: ['Meisterdetektiv', 'Mäuse enttarnt'], tore: ['Torjäger', 'Tore geschossen'], wurf: ['Marshmallow-Kanone', 'Mal abgeworfen'], fahne: ['Serviettenschreck', 'Servietten geklaut'], rennen: ['Bleifuß', 'Rennen gewonnen'], golf: ['Meister der kleinen Löcher', 'Bälle eingelocht'], finger: ['Schnellste Gabel', 'Leckereien geschnappt'], flunker: ['Lügenbaron', 'Mal andere reingelegt'], gleich: ['Gedankenleser', 'Mal dasselbe gedacht'], spuer: ['Spürnase', 'Diebe erkannt'],
+  schaetz: ['Pi mal Daumen', 'Mal am nächsten dran'],
   herz: ['Lieblingskünstler', 'Stimmen fürs lustigste Werk'],
 };
 const LAST = ['Gute Seele der Party', 'Kuchenprüfer vom Dienst', 'Bester im Sitzen', 'Held der Herzen', 'Schönstes Lachen'];
