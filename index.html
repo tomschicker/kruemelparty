@@ -15,6 +15,7 @@
 <div id="netz" role="status" hidden>Verbindung unterbrochen. Ich verbinde neu …</div>
 <script src="vendor/qrcode.js"></script><script>
 (function(){var neu=false;try{new Function('class A{x=1;y=this?.z??2}');neu='noModule'in HTMLScriptElement.prototype&&'replaceChildren'in Element.prototype&&!!Array.prototype.at}catch(e){}if(/[?&]alt\b/.test(location.search))neu=false;
+try{if(neu&&!document.createElement('canvas').getContext('webgl2'))neu=false}catch(e){neu=false}
 var s=document.createElement('script');if(neu)s.type='module';s.src=window.KP_BASIS+(neu?'js/host/main.js':'alt/host.js');document.body.appendChild(s);
 if(!neu)document.documentElement.className+=' alt'})();
 </script>

@@ -1,8 +1,16 @@
 import * as T from '../../vendor/three.module.min.js';
+export { T };
 const mats = new Map(), geos = new Map();
-export const mat = (c, o = {}) => { const k = c + JSON.stringify(o); if (!mats.has(k)) mats.set(k, new T.MeshStandardMaterial({ color: c, roughness: .62, metalness: 0, ...o })); return mats.get(k); };
+// Sparmodus für schwache Grafikchips: gröbere Kugeln, einfacheres Licht, jede Figur nur wenige Netze
+let spar = false; export const setSpar = v => { spar = v; };
+export function buendeln(g) {
+  if (!spar) return g; const L = g.children.filter(o => o.isMesh && !o.material.map && !o.userData.own), P = [], N = [], C = []; if (L.length < 2) return g; let zwei = false;
+  for (const o of L) { o.updateMatrix(); const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(o.matrix); P.push(q.attributes.position.array); N.push(q.attributes.normal.array); const k = o.material.color, n = q.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; } C.push(c); zwei = zwei || o.material.side === T.DoubleSide; g.remove(o); }
+  const zus = A => { const f = new Float32Array(A.reduce((s, a) => s + a.length, 0)); let i = 0; for (const a of A) { f.set(a, i); i += a.length; } return new T.BufferAttribute(f, 3); }, geo = new T.BufferGeometry(); geo.setAttribute('position', zus(P)); geo.setAttribute('normal', zus(N)); geo.setAttribute('color', zus(C)); const k = 'bunt' + zwei; if (!mats.has(k)) mats.set(k, new T.MeshLambertMaterial({ vertexColors: true, side: zwei ? T.DoubleSide : T.FrontSide })); const m = new T.Mesh(geo, mats.get(k)); m.userData.gebuendelt = true; g.add(m); return g;
+}
+export const mat = (c, o = {}) => { const k = c + JSON.stringify(o); if (!mats.has(k)) mats.set(k, spar ? new T.MeshLambertMaterial({ color: c, side: o.side ?? T.FrontSide }) : new T.MeshStandardMaterial({ color: c, roughness: .62, metalness: 0, ...o })); return mats.get(k); };
 const geo = (k, f) => { if (!geos.has(k)) geos.set(k, f()); return geos.get(k); };
-export const ball = () => geo('b', () => new T.SphereGeometry(1, 24, 18)), cone = () => geo('c', () => new T.ConeGeometry(1, 1, 18)), cyl = () => geo('z', () => new T.CylinderGeometry(1, 1, 1, 36));
+export const ball = () => geo('b', () => spar ? new T.SphereGeometry(1, 12, 8) : new T.SphereGeometry(1, 24, 18)), cone = () => geo('c', () => new T.ConeGeometry(1, 1, 18)), cyl = () => geo('z', () => new T.CylinderGeometry(1, 1, 1, 36));
 export function part(g, ge, m, x, y, z, sx, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) { const e = new T.Mesh(ge, m); e.position.set(x, y, z); e.scale.set(sx, sy, sz); e.rotation.set(rx, ry, rz); e.castShadow = true; g.add(e); return e; }
 const FUR = { maus: '#a9a3b5', hase: '#f3ead9', igel: '#d9ad7c', frosch: '#7bc043', ente: '#ffd83d', schwein: '#f7a6b4', baer: '#8b5a34', fuchs: '#ee7b2b', katze: '#5d5a6e' };
 
@@ -28,8 +36,11 @@ export function figur(animal, color) {
     const tail = g.userData.tail = new T.Group(); tail.position.set(0, .4, -.4); body.add(tail); if (cat) for (let i = 0; i < 9; i++) part(tail, B, i % 3 === 2 ? mat('#3d3a4c') : F, 0, i * .13 + Math.sin(i * .5) * .05, -i * .1, .11); else { part(tail, B, F, 0, .1, -.25, .2, .2, .36, .5); part(tail, B, Wt, 0, .28, -.52, .14, .14, .2, .5); }
   }
   g.userData = { ...g.userData, body, head, arms, feet, t: Math.random() * 9, sp: 0, squash: 0 };
+  if (spar) { buendeln(head); if (g.userData.tail) buendeln(g.userData.tail); buendeln2(body, arms); }
   return g;
 }
+// Rumpf bündeln, Arme bleiben beweglich
+function buendeln2(body, frei) { for (const a of frei) body.remove(a); buendeln(body); for (const a of frei) body.add(a); }
 // Mäuseohren zum Aufsetzen
 export function ohren(f) { const h = f.userData.head; part(h, geo('band', () => new T.TorusGeometry(1, .07, 8, 30, Math.PI)), mat('#22182c'), 0, .02, -.02, .56, .56, .6); for (const s of [-1, 1]) { part(h, ball(), mat('#8d8799'), s * .45, .53, -.02, .27, .27, .07); part(h, ball(), mat('#f7a6b4'), s * .45, .53, .05, .18, .18, .04); } }
 // Laufen, Atmen, Stauchen

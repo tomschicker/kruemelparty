@@ -45,6 +45,7 @@
 /* Fernbedienung und Fernseher */
 .fern :focus{outline:7px solid var(--rot);outline-offset:4px;transform:scale(1.03)}.fern .rot:focus,.fern .modus:focus{outline-color:var(--tinte)}
 #pause{z-index:12;width:min(440px,90%)}.tag b{font-size:calc(17px*var(--z,1))}.pop{font-size:calc(34px*var(--z,1))}.tag.wert b{font-size:calc(34px*var(--z,1))}
+.technik{opacity:.6;font-size:11px!important}
 /* Neue Modi */
 .herd{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 108px);transform:translateX(-50%);display:flex;gap:16px}.herd>div{background:#fff;border-radius:99px;padding:8px 20px;display:flex;align-items:center;gap:12px;font-weight:900;white-space:nowrap}.balk{width:min(190px,17vw);height:18px;background:var(--creme);border-radius:9px;overflow:hidden}.balk i,.balk u{display:block;height:100%;background:#1f9d55;border-radius:9px;transition:width .25s}.balk u{background:var(--rot)}
 .tag.wert b{font-family:Titan;font-weight:400;line-height:1;padding:10px 20px}
