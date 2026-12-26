@@ -7,6 +7,9 @@ Familien-Partyspiel für 2 bis 5 Personen. Das iPad ist der Bildschirm, jedes Ha
 ## Modi
 Katz und Mäuse, Tischkante, Kleckerei, Tortentransport, Krakelei*, Wer von uns?*, Chaosküche, Kekspoker, Merkmenü, Unter Mäusen und Stille Post*. Mit * ab drei Personen, die anderen ab zwei. Ein Partyabend lost vier oder sechs davon aus.
 
+## Am Fernseher
+Die Seite läuft auch im Browser eines Fernsehers. Bei Android TV einen Browser aus dem Play Store installieren, zum Beispiel TV Bro, und die Adresse oben öffnen. Bedient wird mit der Fernbedienung (Pfeile, OK, Zurück für Pause) oder vom ersten verbundenen Handy aus. Für den Ton einmal „Ton einschalten“ drücken. Alte Browser bekommen automatisch das Bündel aus `public/alt`, das `node alt.mjs` baut. Auf schwachen Geräten senkt das Spiel die Grafik von selbst.
+
 ## Zu Hause starten (ohne Veröffentlichung)
 1. Auf einem Windows-PC oder Mac [Node.js](https://nodejs.org) installieren.
 2. In diesem Ordner ein Terminal öffnen und `node server.js` eingeben. Fragt der Computer nach der Firewall, bitte für das private Netz erlauben.
@@ -20,4 +23,4 @@ Ohne https kann der Bildschirm von allein dunkel werden. Dann die automatische S
 - **Cloudflare:** `npx wrangler deploy` nutzt stattdessen einen eigenen Vermittler.
 
 ## Tests
-`npm test` prüft Regeln und Vermittlung. `node tests/e2e.mjs`, `node tests/party.mjs` und `node tests/allein.mjs` spielen im echten Browser (Playwright nötig).
+`npm test` prüft Regeln und Vermittlung. `node tests/e2e.mjs`, `node tests/party.mjs` `node tests/allein.mjs`, `node tests/quer.mjs` und `node tests/tv.mjs` spielen im echten Browser (Playwright nötig).

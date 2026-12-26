@@ -19,7 +19,7 @@ export class Link {
     const slow = setTimeout(() => { if (ws.readyState === 0) this.lost(ws); }, config.mode === 'p2p' ? 12000 : 7000);
     ws.onopen = () => { clearTimeout(slow); if (ws !== this.ws) return; this.seen = performance.now(); this.up = true; this.on.open?.(); };
     ws.onmessage = e => { if (ws !== this.ws) return; this.seen = performance.now(); this.tries = 0; if (e.data === 'q') return; let m; try { m = JSON.parse(e.data); } catch { return; } this.on.msg(m); };
-    ws.onclose = e => { clearTimeout(slow); if (ws !== this.ws || this.gone) return; if (e.code >= 4000 && e.code < 4100) { this.up = false; this.dead = true; clearInterval(this.beat); this.on.fatal?.(e.code); return; } this.lost(ws); };
+    ws.onclose = e => { clearTimeout(slow); if (ws !== this.ws || this.gone) return; if (e.code >= 4000 && e.code <= 4100) { this.up = false; this.dead = true; clearInterval(this.beat); this.on.fatal?.(e.code); return; } this.lost(ws); };
   }
   lost(ws = this.ws) { if (ws !== this.ws || this.dead) return; const was = this.up; this.up = false; this.gone = true; try { ws.close(); } catch { /* zu */ } if (was) this.on.down?.(); clearTimeout(this.timer); this.timer = setTimeout(() => this.go(), Math.min(4000, 300 * 2 ** this.tries++)); }
   send(o) { if (this.up && this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); }

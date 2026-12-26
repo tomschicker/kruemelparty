@@ -15,7 +15,7 @@ export function start(port = 8080, { config, base = '' } = {}) { // config und b
   const http = createServer(async (req, res) => {
     try {
       let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (base) { if (!p.startsWith(base)) throw new Error('außerhalb'); p = p.slice(base.length) || '/'; } if (p.endsWith('/')) p += 'index.html';
-      if (config && p === '/js/config.js') { res.writeHead(200, { 'Content-Type': TYPES['.js'] }); res.end('export default ' + JSON.stringify(config)); return; }
+      if (config && p === '/js/config-seite.js') { res.writeHead(200, { 'Content-Type': TYPES['.js'] }); res.end('window.KP_CONFIG = ' + JSON.stringify(config)); return; }
       const f = normalize(join(ROOT, p)); if (!f.startsWith(ROOT + sep)) throw new Error('außerhalb');
       const body = await readFile(f);
       res.writeHead(200, { 'Content-Type': TYPES[extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); res.end(body);

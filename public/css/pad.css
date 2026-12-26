@@ -54,3 +54,8 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:9px;text-align:left}li{ba
 /* Stille Post */
 #text{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:14px;justify-items:center}#text>div{order:-1;width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;text-align:center}#text #uhr{grid-column:1/3}#text .kn{width:auto;padding:0 22px;min-height:62px;font-size:22px}#vorlage{background:#fff;border-radius:18px;max-width:100%;max-height:100%;aspect-ratio:1;min-height:0}
 .quer #text{grid-template:minmax(0,1fr)/auto minmax(0,1fr)}.quer #text>div{order:0;align-content:start}.quer #vorlage{height:calc(var(--h) - 30px)}
+/* Spielleitung */
+.chef{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chef .kn{min-height:58px;font-size:clamp(16px,calc(var(--w)*.047),20px);padding:4px 8px}
+#halt{position:absolute;z-index:5;right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:46px;height:46px;border-radius:50%;background:#0004;display:flex;gap:5px;align-items:center;justify-content:center}#halt i{width:5px;height:17px;border-radius:2px;background:#fff}
+#haltkarte{position:absolute;inset:0;z-index:6;background:var(--c);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px}#haltkarte .kn{max-width:420px}
+.quer .chef{grid-template-columns:repeat(4,minmax(0,1fr))}.quer .chef .kn{min-height:50px;font-size:15.5px;padding:4px 6px}
