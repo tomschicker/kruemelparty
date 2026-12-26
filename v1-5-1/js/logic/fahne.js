@@ -1,0 +1,20 @@
+// Fahnenklau: fremde Serviette holen. In der fremden Hälfte kann man gefangen werden
+import { clamp, hyp, stick, drive, toward, pushOut } from './util.js';
+export const W = 21.4, H = 12.6, R = .6, TIME = 90, ZIEL = 4, HEIM = 9.2, DINGE = [{ x: -3.4, z: -3.2, r: .95, k: 'tasse' }, { x: 3.4, z: 3.2, r: .95, k: 'tasse' }, { x: -4.4, z: 3, r: .9, k: 'dose' }, { x: 4.4, z: -3, r: .9, k: 'dose' }, { x: 0, z: 0, r: 1.35, k: 'kanne' }];
+const heim = t => ({ x: t ? HEIM : -HEIM, z: 0 });
+export function create(L, rnd) { return { t: TIME, rnd, ev: [], tore: [0, 0], fahnen: [0, 1].map(t => ({ t, ...heim(t), bei: null })), ents: L.map(p => ({ ...p, x: (p.team ? 1 : -1) * 7.6, z: (p.nr - 1) * 2.8, vx: 0, vz: 0, dir: p.team ? -Math.PI / 2 : Math.PI / 2, cd: 0, dash: 0, stun: 0, tor: 0, gef: 0 })) }; }
+export const drueben = e => e.team ? e.x < -.3 : e.x > .3;
+export function step(s, inp, dt) {
+  s.ev.length = 0; s.t -= dt; const ev = (k, e, o) => s.ev.push({ k, id: e.id, x: e.x, z: e.z, ...o });
+  for (const e of s.ents) { const f = s.fahnen[1 - e.team]; e.cd = Math.max(0, e.cd - dt); e.dash = Math.max(0, e.dash - dt); e.stun = Math.max(0, e.stun - dt); const i = e.bot || !inp[e.id] ? bot(s, e) : inp[e.id], [x, y] = e.stun ? [0, 0] : stick(i); if (i.press && !e.cd && !e.stun) { e.cd = 2.6; e.dash = .26; ev('flitz', e); } drive(e, x, y, e.dash ? 11.5 : f.bei === e ? 5.8 : 6, e.dash ? 28 : 11, dt); for (const o of DINGE) pushOut(e, o, o.r + R); e.x = clamp(e.x, -W / 2 + R, W / 2 - R); e.z = clamp(e.z, -H / 2 + R, H / 2 - R);
+    const m = s.fahnen[e.team]; if (!m.bei && !e.stun) pushOut(e, m, 3); // die eigene Fahne darf niemand belagern
+    if (!f.bei && !e.stun && hyp(e.x - f.x, e.z - f.z) < 1.2) { f.bei = e; ev('nimm', e); } if (f.bei === e) { f.x = e.x; f.z = e.z; const h = heim(e.team); if (hyp(e.x - h.x, e.z - h.z) < 1.8) { s.tore[e.team]++; e.tor++; f.bei = null; Object.assign(f, heim(f.t)); ev('punkt', e, { t: e.team }); } } }
+  for (const p of s.ents) for (const q of s.ents) if (p.id < q.id) { const d = toward(p, q); if (d.d >= R * 2 + .06) continue; if (p.team !== q.team && !p.stun && !q.stun) { const o = drueben(p) ? p : drueben(q) ? q : null; if (o) { const v = o === p ? q : p, f = s.fahnen[1 - o.team]; if (f.bei === o) { f.bei = null; Object.assign(f, heim(f.t)); } v.gef++; v.stun = .8; ev('fang', o, { von: v.id }); const h = heim(o.team); o.x = h.x; o.z = h.z + (o.nr - 1) * 2.2; o.vx = o.vz = 0; o.stun = 2.4; continue; } } const o = Math.max(0, (R * 2 - d.d) / 2); p.x -= d.x * o; p.z -= d.y * o; q.x += d.x * o; q.z += d.y * o; }
+  return s.t <= 0 || Math.max(...s.tore) >= ZIEL;
+}
+export function bot(s, e) {
+  const mein = s.fahnen[e.team], ziel = s.fahnen[1 - e.team], ein = s.ents.filter(o => o.team !== e.team && !o.stun && drueben(o)).sort((a, b) => (b === mein.bei) * 9 - (a === mein.bei) * 9 + hyp(a.x - e.x, a.z - e.z) - hyp(b.x - e.x, b.z - e.z))[0], angriff = e.nr !== 1 || !s.ents.some(o => o.team === e.team && o !== e); let g;
+  if (ziel.bei === e) g = heim(e.team); else if (ein && (!angriff || mein.bei === ein) && !drueben(e)) g = { x: ein.x + ein.vx * .3, z: ein.z + ein.vz * .3 }; else if (angriff && !ziel.bei) { const r = e.team ? -1 : 1, z = ((e.team + (s.t / 15 | 0)) % 2 ? 1 : -1) * 4.9; g = e.x * r < 5.8 && Math.abs(e.z - z) > 1.2 && e.x * r > -6 ? { x: e.x + r * 1.5, z } : e.x * r < 5.8 ? { x: r * 6.4, z } : ziel; } else g = { x: (e.team ? 1 : -1) * 5, z: Math.sin(s.t * .8 + e.id) * 3 };
+  const a = toward(e, g); let x = a.x, y = a.y, press = false; if (drueben(e) || ziel.bei === e) for (const o of s.ents) if (o.team !== e.team && !o.stun) { const d = toward(e, o); if (d.d < 3) { const w = (3 - d.d) * .75; x -= d.x * w; y -= d.y * w; if (d.d < 2 && !e.cd) press = s.rnd() < .1; } }
+  for (const o of DINGE) { const d = toward(e, o); if (d.d < o.r + 1.5 && d.x * x + d.y * y > 0) { const k = -d.y * a.x + d.x * a.y > 0 ? 1 : -1; x += -d.y * k; y += d.x * k; } } const l = hyp(x, y) || 1, k = a.d < .4 && l < 1.1 ? 0 : drueben(e) || ziel.bei === e ? .9 : mein.bei ? .74 : .55; return { x: x / l * k, y: y / l * k, press };
+}
