@@ -12,3 +12,6 @@ test('Schätzmeister: Fragen vollständig, Nähe entscheidet', () => {
   assert.deepEqual(Z.wertung(1989, { 0: 1990, 1: 1989, 2: 1988, 3: 1900 }).map(e => [e.id, e.platz, e.pkt]), [[1, 0, 5], [0, 1, 2], [2, 1, 2], [3, 3, 0]]); assert.deepEqual(Z.wertung(100, { 0: 90, 1: 111 }).map(e => [e.id, e.pkt]), [[0, 3], [1, 0]]); assert.deepEqual(Z.wertung(100, { 0: null, 1: 5 }).map(e => e.id), [1]); assert.deepEqual(Z.wertung(5, {}), []);
   assert.equal(Z.lies('1.989 '), 1989); assert.equal(Z.lies('abc'), null); assert.equal(Z.lies('007'), 7); assert.equal(Z.zeig(384400, 'Kilometer'), '384.400'); assert.equal(Z.zeig(1989, 'Jahr'), '1989');
 });
+
+import { readFileSync } from 'node:fs';
+test('Versionsangaben stimmen überein', () => { const l = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), v = JSON.parse(l('package.json')).version; assert.equal(JSON.parse(l('public/version.json')).version, v); assert.ok(l('public/js/config.js').includes(`VERSION = '${v}'`)); });

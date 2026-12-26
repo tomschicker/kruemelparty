@@ -1,4 +1,4 @@
-import { Link, newId, store } from '../net.js';
+import { VERSION } from '../config.js'; import { Link, newId, store } from '../net.js';
 import { COLORS, ANIMALS, pic, STIFTE, strich, bild, speise } from '../look.js';
 const $ = s => document.querySelector(s), app = $('#app'), net = $('#net');
 // Kleiner Elementbauer: Text kommt immer als Text ins Dokument, nie als HTML
@@ -37,8 +37,10 @@ function lage() {
 const screen_ = window.screen.orientation, ort = e => gedreht ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
 addEventListener('resize', lage); document.addEventListener('fullscreenchange', lage);
 function screen(d) {
+  // Diese Seite ist älter oder neuer als der Bildschirm: einmal frisch laden, Name und Platz bleiben
+  if (d.ver && d.ver !== VERSION && store.get('neu', sessionStorage) !== d.ver) { store.set('neu', d.ver, sessionStorage); location.replace(`${location.pathname}?v=${encodeURIComponent(d.ver)}${location.hash}`); return; }
   if ('me' in d) { me = d.me; paintMe(); } if (cur && cur.s === d.s && cur.n === d.n && d.s !== 'join' && d.s !== 'lobby') { cur.halt = d.halt; if (d.halt) halt(d.pause); else $('#halt')?.remove(); return; } // nach kurzem Aussetzer dieselbe Seite behalten
-  const typing = d.s === 'join' && cur?.s === 'join'; if (typing) { cur = d; update?.(d); return; } cur = d; update = again = null; lage(); paintMe(d.team); (S[d.s] || S.wait)(d); if (d.halt) halt(d.pause);
+  const typing = d.s === 'join' && cur?.s === 'join'; if (typing) { cur = d; update?.(d); return; } cur = d; update = again = null; lage(); paintMe(d.team); if (S[d.s]) S[d.s](d); else S.wait({ title: 'Bitte einmal neu laden', text: 'Diese Seite ist älter als das Spiel auf dem Bildschirm.' }); if (d.halt) halt(d.pause);
 }
 const uhr = (e, t) => { const end = performance.now() + t * 1000, f = () => { e.textContent = Math.max(0, Math.ceil((end - performance.now()) / 1000)); }; f(); timer = setInterval(f, 250); };
 function tiere(sel, taken, pick) { return el('div', { className: 'tiere' }, ...ANIMALS.map(([a, n]) => el('button', { type: 'button', className: a === sel ? 'an' : '', disabled: taken.includes(a) && a !== sel, ariaLabel: n, on: { click: () => pick(a) } }, el('img', { src: pic(a), alt: '' })))); }
@@ -113,7 +115,7 @@ const S = {
   // Schätzmeister: eigenes Zahlenfeld, passt ins Querformat und braucht keine Tastatur
   zahl(d) {
     let v = '', done = false; const jahr = d.text === 'Jahr', fmt = s => jahr ? s : s.replace(/\B(?=(\d{3})+(?!\d))/g, '.'), Z = el('b', { id: 'zahl' }), E = el('span', { textContent: jahr ? '' : d.text }), u = el('span', { id: 'uhr' }), b = el('button', { className: 'kn hell', id: 'zahlgo', textContent: 'Fertig', on: { click: () => { if (done || !v) return; done = true; b.disabled = true; b.textContent = 'Abgegeben'; F.classList.add('zu'); send({ a: 't', n: d.n, t: v }); buzz(20); } } }), zeig = () => { Z.textContent = fmt(v) || '?'; Z.style.fontSize = v.length > 6 ? '40px' : ''; };
-    const taste = t => el('button', { textContent: t, ariaLabel: t === '⌫' ? 'Löschen' : t, on: { click: () => { if (done) return; if (t === '⌫') v = v.slice(0, -1); else if (v.length + t.length <= (jahr ? 4 : 9)) v = (v + t).replace(/^0+(?=\d)/, ''); buzz(10); zeig(); send({ a: 't', n: d.n, t: v, entwurf: true }); } } }), F = el('div', { className: 'ziffern' }, ...['7', '8', '9', '4', '5', '6', '1', '2', '3', '⌫', '0', '000'].map(taste));
+    const taste = t => el('button', { textContent: t, ariaLabel: t === '⌫' ? 'Löschen' : t, on: { click: e => { if (e.detail === 0) druck(t); }, pointerdown: e => { e.preventDefault(); druck(t); } } }), druck = t => { if (done) return; if (t === '⌫') v = v.slice(0, -1); else if (v.length + t.length <= (jahr ? 4 : 9)) v = (v + t).replace(/^0+(?=\d)/, ''); buzz(10); zeig(); send({ a: 't', n: d.n, t: v, entwurf: true }); }, F = el('div', { className: 'ziffern' }, ...['7', '8', '9', '4', '5', '6', '1', '2', '3', '⌫', '0', '000'].map(taste));
     zeig(); show(el('div', { id: 'schaetz' }, el('div', {}, el('p', { className: 'gross' }, d.title + ' ', u), Z, E, b), F)); uhr(u, d.time); again = () => { if (done) send({ a: 't', n: d.n, t: v }); }; update = () => {};
   },
   // Tortenauktion: geheimes Gebot
