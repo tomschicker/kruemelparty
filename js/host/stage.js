@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three.module.min.js';
-import { mat, ball, cone, cyl, part, buendeln, setSpar } from './figur.js'; import { Flach } from './flach.js'; import { store } from '../net.js';
+import { mat, ball, cone, cyl, part, buendeln, setSpar } from './figur.js'; import { Flach } from './flach.js'; import { store } from '../net.js'; import { mitschrift } from './spiegel.js'; import { mass } from './mass.js';
 export { T, mat, ball, cone, cyl, part };
 
 export class Stage {
@@ -19,9 +19,9 @@ export class Stage {
     while (n--) { const u = this.stufe++; if (u === 0) this.dpr = Math.min(this.dpr, 1); else if (u === 1) { this.r.shadowMap.enabled = false; this.sun.castShadow = false; this.s.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); } else this.dpr = Math.max(this.grob(), this.dpr * .8); }
     this.r.setPixelRatio(this.dpr); this.size(); this.n = 0;
   }
-  grob() { return Math.min(1, (this.r.flach ? 600 : 640) / innerWidth); }
+  grob() { return Math.min(1, (this.r.flach ? 600 : 640) / mass()[0]); }
   // Läuft es flüssig, darf das Bild schrittweise schärfer werden; ruckelt es danach, geht es zurück und bleibt dort
-  schaerfer() { const max = Math.min(2, devicePixelRatio || 1) * (innerWidth <= 1000 ? 1 : .999); if (this.deckel || this.dpr >= max) return; this.dpr = Math.min(max, this.dpr * 1.25); this.r.setPixelRatio(this.dpr); this.size(); this.n = 0; this.probe = true; }
+  schaerfer() { const max = Math.min(2, devicePixelRatio || 1) * 1; if (this.deckel || this.dpr >= max) return; this.dpr = Math.min(max, this.dpr * 1.25); this.r.setPixelRatio(this.dpr); this.size(); this.n = 0; this.probe = true; }
   // Weiche runde Schatten, wenn der Fernseher keine echten rechnen kann
   schatten() {
     if (this.r.shadowMap.enabled && !this.r.flach) return; if (!this.fleck) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, 'rgba(45,26,62,.42)'); g.addColorStop(.6, 'rgba(45,26,62,.26)'); g.addColorStop(1, 'rgba(45,26,62,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; this.fleck = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }); this.fleck.userData.schatten = c; this.fleckGeo = new T.PlaneGeometry(2, 2); this.kasten = new T.Box3(); this.mass = new T.Vector3(); }
@@ -37,7 +37,7 @@ export class Stage {
   // Kamera so weit weg, dass die Kiste [x0,x1,z0,z1,höhe] in den freien Bereich passt
   frame(box, pad, pitch = 1.02) { if (box) this.box = box; this.pad = { l: .02, r: .02, t: .13, b: .03, ...pad }; this.pitch = pitch; this.size(); }
   size() {
-    const w = innerWidth, h = innerHeight, c = this.cam, q0 = this.rand || 0, p = { ...this.pad, l: this.pad.l + q0, r: this.pad.r + q0 }, [x0, x1, z0, z1, hh] = this.box, rw = 1 - p.l - p.r, rh = 1 - p.t - p.b, q = this.pitch || 1.02; this.w = w; this.h = h; this.r.setSize(w, h, false); c.aspect = w / h; c.clearViewOffset(); c.updateProjectionMatrix();
+    const [w, h] = mass(), c = this.cam, q0 = this.rand || 0, p = { ...this.pad, l: this.pad.l + q0, r: this.pad.r + q0 }, [x0, x1, z0, z1, hh] = this.box, rw = 1 - p.l - p.r, rh = 1 - p.t - p.b, q = this.pitch || 1.02; this.w = w; this.h = h; this.r.setSize(w, h, false); c.aspect = w / h; c.clearViewOffset(); c.updateProjectionMatrix();
     const pts = []; for (const x of [x0, x1]) for (const z of [z0, z1]) for (const y of [0, hh]) pts.push(new T.Vector3(x, y, z)); const v = new T.Vector3(); let lo = 5, hi = 150, cx = 0, cy = 0;
     for (let i = 0; i < 26; i++) { const d = (lo + hi) / 2; c.position.set((x0 + x1) / 2, Math.sin(q) * d, (z0 + z1) / 2 + Math.cos(q) * d); c.lookAt((x0 + x1) / 2, 0, (z0 + z1) / 2); c.updateMatrixWorld(); let a = 9, b = -9, e = 9, f = -9; for (const u of pts) { v.copy(u).project(c); a = Math.min(a, v.x); b = Math.max(b, v.x); e = Math.min(e, v.y); f = Math.max(f, v.y); } cx = (a + b) / 2; cy = (e + f) / 2; if ((b - a) / 2 < rw && (f - e) / 2 < rh) hi = d; else lo = d; }
     const tx = p.l + rw / 2, ty = p.t + rh / 2; c.setViewOffset(w, h, (.5 + cx / 2 - tx) * w, (.5 - cy / 2 - ty) * h, w, h); this.home = c.position.clone();
@@ -60,14 +60,14 @@ export class Stage {
 }
 
 // ---------- Bühnenbild ----------
-const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
+const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(mitschrift(c), w, h); return c; };
 export const tex = c => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 function karo(x, w, h, n, a = '#eaf6fb', b = 'rgba(92,172,204,.34)') { x.fillStyle = a; x.fillRect(0, 0, w, h); x.fillStyle = b; for (let i = 0; i * n < w; i += 2) x.fillRect(i * n, 0, n, h); for (let i = 0; i * n < h; i += 2) x.fillRect(0, i * n, w, n); }
 const rund = (w, h, r) => { const s = new T.Shape(), a = w / 2, b = h / 2; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.quadraticCurveTo(a, -b, a, -b + r); s.lineTo(a, b - r); s.quadraticCurveTo(a, b, a - r, b); s.lineTo(-a + r, b); s.quadraticCurveTo(-a, b, -a, b - r); s.lineTo(-a, -b + r); s.quadraticCurveTo(-a, -b, -a + r, -b); return s; };
 // Rechteckiger Tisch mit Karodecke; liefert die Leinwand der Decke
 export function tisch(st, w, h, { plain, px = 46 } = {}) {
   const W = w + 1.6, H = h + 1.6, c = cv(Math.round(W * px), Math.round(H * px), (x, a, b) => { karo(x, a, b, px); if (plain) { x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(0, 0, a, b); } x.strokeStyle = '#e5324b'; x.lineWidth = px * .16; x.strokeRect(px * .42, px * .42, a - px * .84, b - px * .84); });
-  const t = tex(c), g = new T.ShapeGeometry(rund(W, H, 1.1), 8), u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / W + .5, p.getY(i) / H + .5);
+  const t = tex(c), g = new T.ShapeGeometry(rund(W, H, 1.1), 8), u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / W + .5, p.getY(i) / H + .5); g.userData.uv = [W, H];
   const top = st.own(new T.Mesh(g, new T.MeshStandardMaterial({ map: t, roughness: .95 }))); top.rotation.x = -Math.PI / 2; top.receiveShadow = true; st.world.add(top);
   const side = st.own(new T.Mesh(new T.ExtrudeGeometry(rund(W, H, 1.1), { depth: 1.3, bevelEnabled: false, curveSegments: 8 }), new T.MeshStandardMaterial({ color: '#bfe0ec', roughness: .95 }))); side.rotation.x = -Math.PI / 2; side.position.y = -1.32; side.castShadow = true; st.world.add(side);
   const n = Math.round(W / 1.05), Z = mat('#eaf6fb', { roughness: .95 }); for (let i = 0; i < n; i++) part(st.world, cyl(), Z, -W / 2 + 1 + (W - 2) * i / (n - 1), -1.3, H / 2 - .03, .55, .1, .5, Math.PI / 2); // Bogenkante

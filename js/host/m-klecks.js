@@ -1,10 +1,11 @@
+import { mitschrift } from './spiegel.js';
 import * as L from '../logic/klecks.js'; import { rng } from '../logic/util.js';
 import { T, mat, ball, cyl, part, tisch } from './stage.js'; import { folge, puppe, kopf } from './buehne.js';
 export function setup(g) { g.stage.frame([-11.8, 11.8, -7.6, 7.6, 1.2], { t: .13 }); g.kd = tisch(g.stage, L.W, L.H, { plain: true, px: 36 }); g.kd.tex.generateMipmaps = false; g.kd.tex.minFilter = T.LinearFilter; }
 export async function play(g) {
   const st = g.stage, sum = Object.fromEntries(g.players.map(p => [p.id, 0])), N = 2; g.sound.music('wild');
   for (let r = 0; r < N; r++) {
-    if (r) { st.clear(); setup(g); } const D = g.kd, x = D.canvas.getContext('2d'), X = v => (v + D.W / 2) * D.px, s = L.create(g.players, rng(Math.random() * 1e9)), F = {}, last = {}, drops = new Map(); let dirty = false, n = 0;
+    if (r) { st.clear(); setup(g); } const D = g.kd, x = mitschrift(D.canvas), X = v => (v + D.W / 2) * D.px, s = L.create(g.players, rng(Math.random() * 1e9)), F = {}, last = {}, drops = new Map(); let dirty = false, n = 0;
     x.save(); x.beginPath(); x.rect(X(-L.W / 2), (D.H - L.H) / 2 * D.px, L.W * D.px, L.H * D.px); x.clip(); const Z = v => (v + D.H / 2) * D.px;
     for (const e of s.ents) { F[e.id] = puppe(g, g.p(e.id), .95); F[e.id].position.set(e.x, 0, e.z); }
     g.hud(true, {}); g.info(`Runde ${r + 1} von ${N}`); g.padAll({ s: 'stick', title: 'Male alles voll!', note: 'Knopf: großer Klecks', btn: 'Klecks!', cd: L.CD });

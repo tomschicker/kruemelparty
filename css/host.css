@@ -68,3 +68,10 @@
 #lokal.l-unten{left:50%;transform:translateX(-50%);bottom:12px;width:min(840px,94%);height:min(390px,46%)}#lokal.l-gross{left:50%;transform:translateX(-50%);top:74px;width:min(1060px,96%);height:calc(100% - 88px)}
 #lokal.l-oben{left:50%;transform:translateX(-50%);top:74px;width:min(900px,94%);height:min(330px,46%)}#lokal.l-klein{height:200px}#lokal.l-seite{right:12px;top:74px;width:min(390px,38%);height:290px}
 .krakel.mitlokal aside{align-self:end}
+/* Beitreten mit vollem Spielbild */
+.gast #ui,.gast #hud,.gast #ui *{pointer-events:none}.gast #b-pause:not(.darf){visibility:hidden}.gast #ui .links .qr,.gast #ui .klein,.gast #ui .knopfe,.gast #ui .sitz button,.gast #ui .fuss .kn,.gast #ui .rechtsoben,.gast #ui .unten .kn{display:none}
+#gastleiste{position:absolute;z-index:5;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:10px}#gastleiste button{background:#fff;border-radius:99px;min-height:50px;padding:0 20px;font-weight:900}#gastleiste #g-menue{background:var(--rot);color:#fff}
+#gastunten{position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center}#gastunten .kn{white-space:nowrap}#g-mehr{display:flex;gap:10px}
+body.gedreht{inset:auto;left:100vw;top:0;width:var(--gw);height:var(--gh);transform-origin:0 0;transform:rotate(90deg)}
+.gast .blatt{--b:min(calc(var(--gh) / var(--z,1) - 104px),calc(var(--gw) / var(--z,1) - 400px))}
+.flachbild #lokal.l-unten,.flachbild #lokal.l-oben,.flachbild #lokal.l-klein,.flachbild #lokal.l-gross,.flachbild #lokal.l-mitte,#lokal.l-voll{left:0;right:0;top:0;bottom:0;transform:none;width:100%;height:100%;border-radius:0}.flachbild #lokal.l-seite:not(.l-voll){top:44px;right:6px;width:36%;height:calc(100% - 52px)}.flachbild #lokal.l-flug{height:58%}.flachbild #gastunten .kn,.flachbild #gastleiste button{min-height:42px;font-size:16px}

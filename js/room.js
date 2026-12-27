@@ -1,7 +1,7 @@
 // Raumregeln, unabhängig von der Plattform. Ein "Socket" braucht send(text), close(code, grund) und info {role,id}.
 export const CODE = /^[A-HJ-NP-Z]{4}$/;
 export const ID = /^[a-z0-9]{8,32}$/;
-export const MAX_PADS = 8, MAX_LEN = 8192, RATE = 120;
+export const MAX_PADS = 8, MAX_LEN = 8192, MAX_BILD = 65536, RATE = 120;
 
 export class Room {
   // sockets(): alle offenen Verbindungen; key/setKey: gespeicherter Schlüssel des iPads
@@ -31,7 +31,7 @@ export class Room {
     return true;
   }
   message(s, text, now = Date.now()) {
-    if (s.info.dead || typeof text !== 'string' || text.length > MAX_LEN) return;
+    if (s.info.dead || typeof text !== 'string' || text.length > (s.info.role === 'host' ? MAX_BILD : MAX_LEN)) return;
     if (text === 'p') { try { s.send('q'); } catch { /* weg */ } return; }
     let m; try { m = JSON.parse(text); } catch { return; }
     if (!m || typeof m !== 'object') return;

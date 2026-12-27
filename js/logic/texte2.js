@@ -1,5 +1,5 @@
 // Wortpaare für den Krümeldieb: ähnlich genug, dass man sich verraten kann
-export const PAARE = `Apfel/Birne;Kaffee/Tee;Hund/Wolf;Pizza/Flammkuchen;Fahrrad/Motorrad;Schneemann/Weihnachtsmann;Gitarre/Geige;See/Meer;Brille/Lupe;Kissen/Decke;Pinguin/Möwe;Zug/Straßenbahn;Löffel/Gabel;Burg/Schloss;Regen/Schnee;Butter/Margarine;Arzt/Zahnarzt;Zoo/Zirkus;Banane/Gurke;Kino/Theater;Schal/Mütze;Handy/Fernbedienung;Honig/Marmelade;Hase/Meerschweinchen;Treppe/Leiter;Kerze/Lampe;Biene/Wespe;Sofa/Bett;Pfannkuchen/Waffel;Flugzeug/Hubschrauber;Badewanne/Schwimmbecken;Ente/Schwan;Kindergarten/Schule;Keks/Lebkuchen;Rucksack/Koffer;Tiger/Löwe;Wecker/Armbanduhr;Fußball/Handball;Schokolade/Bonbon;Zahnbürste/Haarbürste;Frosch/Kröte;Oper/Konzert;Gummistiefel/Wanderschuh;Postkarte/Brief;Camping/Hotel`.split(';').map(p => p.split('/'));
+export const PAARE = `Apfel/Birne;Kaffee/Tee;Hund/Wolf;Pizza/Flammkuchen;Fahrrad/Motorrad;Schneemann/Weihnachtsmann;Gitarre/Geige;See/Meer;Brille/Lupe;Kissen/Decke;Pinguin/Möwe;Zug/Straßenbahn;Löffel/Gabel;Burg/Schloss;Regen/Schnee;Butter/Margarine;Arzt/Zahnarzt;Zoo/Zirkus;Banane/Gurke;Kino/Theater;Schal/Mütze;Handy/Fernbedienung;Honig/Marmelade;Hase/Meerschweinchen;Treppe/Leiter;Kerze/Lampe;Biene/Wespe;Sofa/Bett;Pfannkuchen/Waffel;Flugzeug/Hubschrauber;Badewanne/Schwimmbecken;Ente/Schwan;Kindergarten/Schule;Keks/Lebkuchen;Rucksack/Koffer;Tiger/Löwe;Wecker/Armbanduhr;Fußball/Handball;Schokolade/Bonbon;Zahnbürste/Haarbürste;Frosch/Kröte;Oper/Konzert;Gummistiefel/Wanderschuh;Postkarte/Brief;Camping/Hotel;Gurke/Zucchini;Radio/Fernseher;Tasse/Glas;Mond/Sonne;Kuh/Pferd;Teppich/Fußmatte;Ketchup/Senf;Taxi/Bus;Pirat/Ritter;Regenschirm/Sonnenschirm;Eule/Fledermaus;Hammer/Axt;Suppe/Eintopf;Berg/Hügel;Käsekuchen/Quarkkeulchen;Friseur/Tätowierer;Spinne/Ameise;Lagerfeuer/Grill;Fluss/Bach;Karussell/Achterbahn;Nikolaus/Osterhase;Socke/Handschuh;Tagebuch/Kalender;Seife/Duschgel;Delfin/Hai`.split(';').map(p => p.split('/'));
 // Kuriose, aber wahre Dinge. Vor dem Strich steht die Frage, dahinter die Antwort (weitere Schreibweisen mit |)
 export const KURIOS = `Welche Form hat der Kot von Wombats?=Würfel|Würfelform|viereckig|Quadrat
 Womit radierte man Bleistift weg, bevor es Radiergummis gab?=Mit Brot|Brot|Brotkrumen
@@ -34,5 +34,40 @@ Welcher Vogel kann rückwärts fliegen?=Der Kolibri|Kolibri
 Wovon werden Flamingos rosa?=Vom Essen|Essen|Krebse|Futter|Nahrung
 Was ist botanisch gesehen eine Beere, obwohl es niemand glaubt?=Die Banane|Banane|Gurke|Kürbis
 Wo sitzt bei einer Garnele das Herz?=Im Kopf|Kopf
-Welches Land hat als einziges keine viereckige Flagge?=Nepal`.split('\n').map(z => { const i = z.indexOf('='); return { f: z.slice(0, i), a: z.slice(i + 1) }; });
-export const GEDANKEN = `Etwas, das klebt;Ein Tier mit Streifen;Etwas, das man im Kühlschrank vergisst;Eine Eissorte;Etwas Rotes;Etwas, das man am Strand findet;Ein Geräusch am Morgen;Etwas, das nach Weihnachten riecht;Ein Belag für die Pizza;Etwas, das man ständig sucht;Ein Beruf mit Uniform;Etwas, das rund ist;Ein Märchen;Etwas, das man im Bad braucht;Ein Gemüse, das Kinder nicht mögen;Etwas, das fliegt;Eine Farbe für ein Auto;Etwas, das quietscht;Ein Hobby von Opas;Etwas, das man auf eine einsame Insel mitnimmt;Ein Tier auf dem Bauernhof;Etwas, das weh tut;Ein Getränk zum Frühstück;Etwas, das man verschenkt;Eine Stadt am Meer;Etwas, das im Sommer nervt;Ein Musikinstrument;Etwas, das man in die Hosentasche steckt;Ein Grund, zu spät zu kommen;Etwas mit Rädern;Ein Brettspiel;Etwas, das leuchtet;Ein Kuchen;Etwas, das man anzünden kann;Eine Sportart im Winter;Etwas, das man falten kann;Ein Tier im Zoo;Etwas Weiches;Ein Wort für Oma;Etwas, das immer leer ist;Ein Urlaubsland;Etwas, das man auf dem Dachboden findet;Eine Superkraft;Etwas aus Holz;Ein Fach in der Schule;Etwas, das knusprig ist;Ein Name für eine Katze;Etwas, das schmilzt`.split(';');
+Welches Land hat als einziges keine viereckige Flagge?=Nepal
+Was benutzten die alten Römer als Mundwasser?=Urin|Pipi
+Womit bezahlten die Azteken gern auf dem Markt?=Mit Kakaobohnen|Kakaobohnen|Kakao
+Wie heißt die Angst vor Clowns?=Coulrophobie
+Wovor warnt ein berühmtes Bodenmosaik in Pompeji?=Vor dem Hund|Hund
+Welche Frucht darf in Singapur nicht mit in die U-Bahn?=Die Durian|Durian|Stinkfrucht
+Woraus sind die hohen Mützen der königlichen Garde in London?=Aus Bärenfell|Bärenfell
+Welches Gemüse schnitzten die Iren an Halloween, bevor es Kürbisse gab?=Rüben|Rübe
+Welches Tier kann seinen Magen nach außen stülpen?=Der Seestern|Seestern
+Welche Ware wurde als erste der Welt mit Strichcode verkauft?=Kaugummi|Kaugummis
+Welches Tier flog 1783 mit Ente und Hahn im ersten Heißluftballon mit?=Ein Schaf|Schaf|Hammel
+Welches winzige Tier überlebt sogar im Weltall?=Das Bärtierchen|Bärtierchen
+Wofür klettert ein Faultier ungefähr einmal in der Woche vom Baum?=Um aufs Klo zu gehen|Klo|Toilette|Kot
+Welches Tier hat rechteckige Pupillen?=Die Ziege|Ziege|Schaf
+Welcher Buchstabe kommt in keinem Namen eines US-Bundesstaats vor?=Q
+Welche Zahl gilt in Japan als Unglückszahl?=Die Vier|Vier|4
+Was essen die Spanier an Silvester genau um Mitternacht?=Zwölf Weintrauben|Weintrauben|Trauben
+Was werfen manche Dänen an Silvester den Freunden vor die Tür?=Altes Geschirr|Geschirr|Teller
+Gegen welche Tiere verlor Australien 1932 einen kuriosen Krieg?=Gegen Emus|Emus|Emu
+Durch welches Tier müssen die Bohnen für den teuersten Kaffee erst hindurch?=Durch die Schleichkatze|Schleichkatze|Katze
+Als was wurde Luftpolsterfolie ursprünglich erfunden?=Als Tapete|Tapete
+Wofür war die Kinderknete Play-Doh ursprünglich gedacht?=Zum Reinigen von Tapeten|Tapetenreiniger|Tapeten reinigen
+Was ist auf der Flagge von Mosambik zu sehen?=Ein Gewehr|Gewehr|Kalaschnikow
+Welcher Planet würde in einer riesigen Badewanne schwimmen?=Der Saturn|Saturn
+Was regnet es vermutlich tief im Inneren des Neptun?=Diamanten|Diamant
+Welches kleine Meerestier knallt lauter als ein Gewehrschuss?=Der Pistolenkrebs|Pistolenkrebs|Knallkrebs|Krebs|Garnele
+Woraus waren die ersten Schlittschuhe?=Aus Knochen|Knochen
+Welches Tier ist eng mit dem Elefanten verwandt und so klein wie ein Kaninchen?=Der Klippschliefer|Klippschliefer
+In welchem Land liegt der Ort mit dem längsten Namen Europas?=In Wales|Wales
+Was schenkt ein Pinguin seiner Angebeteten?=Einen Stein|Stein|Kiesel|Kieselstein
+Welches Tier ist auf dem Wappen von Australien neben dem Känguru?=Der Emu|Emu
+Wie weit kann eine Eule ihren Kopf drehen?=270 Grad|270
+Was ist der kleinste Knochen im Menschen?=Der Steigbügel|Steigbügel
+Was hatten die ersten Fernbedienungen für Fernseher statt Funk?=Ein Kabel|Kabel
+Welche Tiere hielten im alten Ägypten Mäuse fern und galten als heilig?=Katzen|Katze
+Womit wurden Tennisschläger früher bespannt?=Mit Schafsdarm|Schafsdarm|Darm|Naturdarm`.split('\n').map(z => { const i = z.indexOf('='); return { f: z.slice(0, i), a: z.slice(i + 1) }; });
+export const GEDANKEN = `Etwas, das klebt;Ein Tier mit Streifen;Etwas, das man im Kühlschrank vergisst;Eine Eissorte;Etwas Rotes;Etwas, das man am Strand findet;Ein Geräusch am Morgen;Etwas, das nach Weihnachten riecht;Ein Belag für die Pizza;Etwas, das man ständig sucht;Ein Beruf mit Uniform;Etwas, das rund ist;Ein Märchen;Etwas, das man im Bad braucht;Ein Gemüse, das Kinder nicht mögen;Etwas, das fliegt;Eine Farbe für ein Auto;Etwas, das quietscht;Ein Hobby von Opas;Etwas, das man auf eine einsame Insel mitnimmt;Ein Tier auf dem Bauernhof;Etwas, das weh tut;Ein Getränk zum Frühstück;Etwas, das man verschenkt;Eine Stadt am Meer;Etwas, das im Sommer nervt;Ein Musikinstrument;Etwas, das man in die Hosentasche steckt;Ein Grund, zu spät zu kommen;Etwas mit Rädern;Ein Brettspiel;Etwas, das leuchtet;Ein Kuchen;Etwas, das man anzünden kann;Eine Sportart im Winter;Etwas, das man falten kann;Ein Tier im Zoo;Etwas Weiches;Ein Wort für Oma;Etwas, das immer leer ist;Ein Urlaubsland;Etwas, das man auf dem Dachboden findet;Eine Superkraft;Etwas aus Holz;Ein Fach in der Schule;Etwas, das knusprig ist;Ein Name für eine Katze;Etwas, das schmilzt;Ein lustiges Schimpfwort;Etwas, das piept;Ein Fahrzeug auf der Baustelle;Etwas, das man teilt;Ein Fisch;Etwas, das stinkt;Ein Kleidungsstück für den Winter;Etwas, das immer verschwindet;Ein Baum;Etwas aus der Kindheit;Ein Grund zum Feiern;Etwas in der Handtasche;Ein Geräusch in der Nacht;Etwas, das man nie leiht;Eine Suppe;Etwas mit Zucker;Ein Ort zum Verstecken;Etwas, das kitzelt;Ein Insekt;Etwas auf dem Schreibtisch;Ein Vogel;Etwas, das bricht;Eine Blume;Etwas, das man sammelt`.split(';');

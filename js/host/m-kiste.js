@@ -1,7 +1,8 @@
+import { mitschrift } from './spiegel.js';
 import * as L from '../logic/kiste.js'; import { rng } from '../logic/util.js'; import { T, mat, ball, cyl, part, tisch, kanne, tasse, dose } from './stage.js'; import { folge, puppe, kopf } from './buehne.js';
 const box = new T.BoxGeometry(1, 1, 1);
 function strecke(g, nr) {
-  const st = g.stage, S = L.STRECKEN[nr], P = L.bahn(S.p), D = tisch(st, 21.4, 12.6), x = D.canvas.getContext('2d'), X = v => (v + D.W / 2) * D.px, Z = v => (v + D.H / 2) * D.px, zug = (w, c, d = []) => { x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(X(a), Z(b)) : x.moveTo(X(a), Z(b))); x.closePath(); x.lineWidth = w * D.px; x.strokeStyle = c; x.setLineDash(d.map(q => q * D.px)); x.lineJoin = 'round'; x.stroke(); }; x.save();
+  const st = g.stage, S = L.STRECKEN[nr], P = L.bahn(S.p), D = tisch(st, 21.4, 12.6), x = mitschrift(D.canvas), X = v => (v + D.W / 2) * D.px, Z = v => (v + D.H / 2) * D.px, zug = (w, c, d = []) => { x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(X(a), Z(b)) : x.moveTo(X(a), Z(b))); x.closePath(); x.lineWidth = w * D.px; x.strokeStyle = c; x.setLineDash(d.map(q => q * D.px)); x.lineJoin = 'round'; x.stroke(); }; x.save();
   zug(L.BREIT * 2 + .5, '#e5324b'); zug(L.BREIT * 2 + .5, '#ffffff', [.7, .7]); zug(L.BREIT * 2, '#c9a27a'); zug(.12, '#fff3cf', [.6, .7]); x.setLineDash([]); const [a, b] = P[0], [c, d] = P[2], w = Math.atan2(d - b, c - a); x.translate(X(a), Z(b)); x.rotate(w); const k = .35 * D.px; for (let i = 0; i < 2; i++) for (let j = -5; j < 5; j++) { x.fillStyle = (i + j) % 2 ? '#ffffff' : '#2d1a3e'; x.fillRect(i * k, j * k, k, k); } x.restore(); D.tex.needsUpdate = true;
   for (const [u, v, q] of S.dinge) q === 'kanne' ? kanne(st.world, u, v, .8) : q === 'tasse' ? tasse(st.world, u, v, .85) : dose(st.world, u, v, .95); return D;
 }

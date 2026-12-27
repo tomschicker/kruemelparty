@@ -2,8 +2,9 @@
 export const TV = /\bTV\b|SmartTV|SMART-TV|VIDAA|Web0S|webOS|Tizen|NetCast|HbbTV|BRAVIA|AFT[A-Z]|GoogleTV|CrKey|Xbox|Hisense|Vewd|TV Bro|TV Store/i.test(navigator.userAgent) || (/Android/.test(navigator.userAgent) && !/Mobile/.test(navigator.userAgent) && !navigator.maxTouchPoints) || /[?&]tv\b/.test(location.search);
 const RICHTUNG = { 37: [-1, 0], 38: [0, -1], 39: [1, 0], 40: [0, 1] }, ZURUECK = [8, 27, 166, 461, 10009];
 // Bedienelemente mitwachsen lassen: auf Full-HD-Fernsehern wäre alles sonst winzig
+import { mass } from './mass.js';
 export function groesse() {
-  const w = innerWidth, h = innerHeight, k = Math.min(w / 1180, h / 760), z = w >= 1500 ? Math.max(1, k) : h < 640 && w > h ? Math.max(.55, h / 690) : 1; document.documentElement.style.setProperty('--z', z);
+  const [w, h] = mass(), k = Math.min(w / 1180, h / 760), z = w >= 1500 ? Math.max(1, k) : h < 640 && w > h ? Math.max(.55, h / 690) : 1; document.documentElement.style.setProperty('--z', z);
   for (const s of ['#ui', '#hud', '#pause', '#netz']) { const e = document.querySelector(s); if (e) e.style.zoom = z === 1 ? '' : z; } document.documentElement.style.setProperty('--vh', h / 100 / z + 'px'); document.documentElement.style.setProperty('--vw', w / 100 / z + 'px');
 }
 export function fernbedienung({ ebene, zurueck, pause }) {
