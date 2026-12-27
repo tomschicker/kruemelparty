@@ -8,7 +8,7 @@ export function mausNetz() {
 }
 export function setup(g) { const st = g.stage; tisch(st, L.W, L.H); st.frame([-11.8, 11.8, -7.6, 7.6, 1], { t: .13 }, 1.12); for (const t of L.TELLER) { part(st.world, cyl(), mat('#ffffff', { roughness: .25 }), t.x, .05, t.z, 1.5, .1, 1.5); part(st.world, new T.TorusGeometry(1.35, .06, 8, 40), mat('#5b5f97'), t.x, .11, t.z, 1, 1, 1, Math.PI / 2); const k = kaese(); k.scale.setScalar(.62); k.position.set(t.x, .1, t.z); st.world.add(k); } }
 export async function play(g) {
-  const st = g.stage, ids = g.players.map(p => p.id), sum = Object.fromEntries(ids.map(i => [i, 0])), N = 2; g.sound.music('denk');
+  const st = g.stage, ids = g.players.map(p => p.id), sum = Object.fromEntries(ids.map(i => [i, 0])), N = g.kurz ? 1 : 2; g.sound.music('denk');
   for (let r = 0; r < N; r++) {
     const s = L.create(ids, rng(Math.random() * 1e9)), G = mausNetz(), M = s.ms.map(m => { const o = new T.Mesh(G, stoff); o.castShadow = true; o.position.set(m.x, 0, m.z); o.rotation.y = m.dir; st.world.add(o); return o; }), F = {}; let t = 0; for (const p of g.players) { const f = F[p.id] = figur(p.animal, p.color); f.add(ring(p.color, .8)); f.visible = false; st.world.add(f); }
     g.hud(true, {}); g.info(`Runde ${r + 1} von ${N}: Wer ist wer?`); g.padAll({ s: 'stick', title: 'Finde deine Maus!', note: 'Besuche heimlich alle vier Käseteller', btn: 'Enttarnen', cd: 4 });
