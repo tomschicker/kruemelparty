@@ -4,6 +4,8 @@ Familien-Partyspiel für 2 bis 5 Personen. Das iPad ist der Bildschirm, jedes Ha
 
 **Spielen:** https://tomschicker.github.io/kruemelparty/ auf dem iPad in Safari öffnen, dann mit den Handys den QR-Code scannen.
 
+**Kein Handy zur Hand?** „Am iPad mitspielen“ auf der Startseite legt die Steuerung direkt auf das Spielfeld, für eine Person, allein gegen den Computer oder zusammen mit Handys.
+
 ## Modi (24)
 **Bewegung:** Tischfußball, Zuckerhockey, Völkerball, Fahnenklau, Katz und Mäuse, Tischkante, Hindernislauf, Seifenkisten, Minigolf, Kleckerei, Unter Mäusen, Finger weg!
 
