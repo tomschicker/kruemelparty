@@ -1,13 +1,15 @@
+import { zieh } from './vorrat.js';
+import { mitschrift } from './spiegel.js';
 import * as L from '../logic/krakel.js'; import { WORDS } from '../logic/texte.js'; import { shuffle } from '../logic/util.js'; import { tisch } from './stage.js'; import { strich, bild } from '../look.js'; import { annehmen } from '../logic/striche.js';
-const TIME = 70; let pool = [];
+const TIME = 70;
 export function setup(g) { tisch(g.stage, 22, 14); g.stage.frame([-11.8, 11.8, -7.6, 7.6, 1]); }
-const next = n => { if (pool.length < n) pool = shuffle(WORDS); return pool.splice(0, n); };
+const next = n => zieh('wort', WORDS, n);
 export async function play(g) {
   const sum = Object.fromEntries(g.players.map(p => [p.id, 0])), el = g.el; g.sound.music('denk');
   const reihe = shuffle(g.players), zwei = g.players.length === 2; for (const D of zwei ? [...reihe, ...reihe] : reihe) {
     if (!g.live(g.humans.find(h => h.slot === D.id))) continue; let pick = null; const opts = next(3); g.hud(true, sum, 'rechts'); g.mark(id => id === D.id); g.ui(el('div', { className: 'frage', style: 'top:36%' }, el('h2', { textContent: `${D.name} malt` }), el('p', { textContent: 'und sucht sich gerade ein Wort aus.' })));
     g.padAll(p => p.slot === D.id ? { s: 'opts', title: 'Was malst du?', opts: opts.map(o => ({ t: L.word(o) })), time: 12 } : { s: 'wait', title: `${D.name} malt gleich`, text: 'Mach dich bereit zum Raten.' }); await g.answers({ time: 12, on: (p, d) => { if (p.slot === D.id && d.a === 'opt' && opts[d.i]) pick = opts[d.i]; }, done: () => pick }); pick ??= opts[0];
-    const cv = el('canvas', { className: 'blatt', width: 900, height: 900 }), x = cv.getContext('2d'), hin = el('div', { className: 'hin' }), tips = el('div', { className: 'tipps' }); let S = [], solved = [], hs = ''; const guess = g.players.filter(p => p !== D), row = {};
+    const cv = el('canvas', { className: 'blatt', width: 900, height: 900 }), x = mitschrift(cv), hin = el('div', { className: 'hin' }), tips = el('div', { className: 'tipps' }); let S = [], solved = [], hs = ''; const guess = g.players.filter(p => p !== D), row = {};
     for (const p of guess) { row[p.id] = el('div', { style: '--c:' + p.color }, el('b', { textContent: p.name }), el('span', { textContent: '…' })); tips.append(row[p.id]); } g.ui(el('div', { className: 'krakel' + (g.lokal() ? ' mitlokal' : '') }, cv, el('aside', {}, el('h2', { textContent: `${D.name} malt. Was ist das?` }), hin, tips)));
     const all = () => bild(x, S, 900); all();
     g.padAll(p => p.slot === D.id ? { s: 'draw', word: L.word(pick), time: TIME } : { s: 'guess', time: TIME }); let gone = 0;

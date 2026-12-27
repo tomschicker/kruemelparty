@@ -5,7 +5,7 @@ import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { Room, parse, MAX_LEN } from './public/js/room.js';
+import { Room, parse, MAX_BILD } from './public/js/room.js';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.jpg': 'image/jpeg' };
 
@@ -20,7 +20,7 @@ export function start(port = 8080, { config, base = '', ordner = 'public' } = {}
       res.writeHead(200, { 'Content-Type': TYPES[extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); res.end(body);
     } catch { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Nicht gefunden'); }
   });
-  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_LEN * 2, perMessageDeflate: false });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_BILD * 4, perMessageDeflate: false });
   http.on('upgrade', (req, sock, head) => {
     const p = parse(req.url); let same = false;
     try { same = new URL(req.headers.origin).host === req.headers.host; } catch { /* fehlt */ }
