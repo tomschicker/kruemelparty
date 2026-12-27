@@ -5,7 +5,7 @@ import { NONE, clamp } from '../logic/util.js';
 import { Stage, tisch, kanne, tasse } from './stage.js';
 import { figur, beleben } from './figur.js';
 import { Sound } from './sound.js';
-import * as buehne from './buehne.js'; import { fernbedienung, groesse, TV } from './fern.js';
+import * as buehne from './buehne.js'; import { fernbedienung, groesse, TV } from './fern.js'; import { LOKAL, MOEGLICH, oeffnen, schliessen, an as lokalAn } from './lokal.js';
 import * as katz from './m-katz.js'; import * as kante from './m-kante.js'; import * as klecks from './m-klecks.js'; import * as torte from './m-torte.js'; import * as krakel from './m-krakel.js'; import * as wer from './m-wer.js';
 import * as kueche from './m-kueche.js'; import * as poker from './m-poker.js'; import * as menue from './m-menue.js'; import * as maeuse from './m-maeuse.js'; import * as post from './m-post.js';
 import { fuss, voelker, fahne } from './m-team.js'; import * as hockey from './m-hockey.js'; import * as lauf from './m-lauf.js'; import * as kiste from './m-kiste.js'; import * as golf from './m-golf.js'; import { finger, dieb, flunker, auktion, gedanke, schaetz } from './m-koepfchen.js'; import { pakete } from '../logic/striche.js';
@@ -20,13 +20,13 @@ let total = {}, stats = {}, party = null, bots = store.get('bots') !== '0', link
 const save = () => store.set('raum', JSON.stringify({ code, key, hid, total, stats, party, seats: seats.map(({ slot, id, name, animal }) => ({ slot, id, name, animal })) }), sessionStorage);
 try { const r = JSON.parse(store.get('raum', sessionStorage)); if (r) { ({ code, key, hid, total, stats, party } = r); for (const s of r.seats) seats.push({ ...s, on: false, away: false, seen: 0, in: { x: 0, y: 0, b: false, c: 0 }, used: 0, scr: null }); } } catch { /* frischer Start */ }
 if (!code) { code = newCode(); key = newId(); hid = newId(); }
-const live = p => p.on && !p.away && performance.now() - p.seen < 10000, taken = () => seats.map(s => s.animal), tell = (id, d) => link.send({ to: id, d });
+const live = p => p.on && !p.away && performance.now() - p.seen < 10000, taken = () => seats.map(s => s.animal), tell = (id, d) => id === LOKAL ? lokalAn({ ...d, deck: seats.some(s => s.id !== LOKAL && live(s)) }) : link.send({ to: id, d });
 const meOf = p => ({ slot: p.slot, name: p.name, animal: p.animal });
 
 // ---------- Handys ----------
 function joinScreen(id) { tell(id, { ver: VERSION, s: 'join', me: null, n: 0, taken: taken(), full: seats.length >= 5 }); }
 // Spielleitung: die erste Person mit verbundenem Handy darf Spiele starten und pausieren. Wichtig am Fernseher ohne Touch.
-let leiter = null; const chef = () => seats.find(live) || null;
+let leiter = null; const chef = () => seats.find(p => p.id !== LOKAL && live(p)) || null; // am iPad selbst liegen alle Knöpfe schon auf dem Bildschirm
 const lobbyDaten = p => p === leiter ? { chef: true, weiter: party ? `Party fortsetzen (${party.i + 1} von ${party.list.length})` : '', bots, liste: SEITEN.flatMap(([gr, L]) => L.map(id => [id, MODES[id], gr])).map(([id, m, gr]) => ({ id, gr, name: m.name, ok: seats.filter(live).length >= m.min })), offen: modiOffen } : {};
 function neuerChef() { const c = chef(); if (c === leiter) return; const alt = leiter; leiter = c; for (const p of [alt, c]) if (p?.on && seats.includes(p)) resend(p); }
 let modiOffen = false, seite = 0;
@@ -43,10 +43,11 @@ function onPad(id, d) {
     if (!p) { const slot = [0, 1, 2, 3, 4].find(i => !seats.some(s => s.slot === i)); if (slot === undefined) { joinScreen(id); return; } p = { slot, id, on: true, away: false, seen: performance.now(), in: { x: 0, y: 0, b: false, c: 0 }, used: 0, scr: null }; seats.push(p); seats.sort((a, b) => a.slot - b.slot); guests.delete(id); Sound.play('join'); }
     p.name = seats.some(s => s !== p && s.name === name) ? (name.slice(0, 10) + ' ' + (p.slot + 1)) : name; p.animal = wish; save(); resend(p); others(p); if (inLobby) lobby(); return;
   }
-  if (!p) return;
+  if (!p) { if (id === LOKAL && d.a === 'bye') schliessen(); return; }
   if (d.a === 'away') { p.away = !!d.v; if (p.away) p.in = { ...p.in, x: 0, y: 0, b: false }; if (inLobby) lobby(); }
   else if (d.a === 'i') p.in = { x: clamp(num(d.x), -1, 1), y: clamp(num(d.y), -1, 1), b: d.b === true, c: num(d.c) };
   else if (d.a === 'chef' && p === leiter) chefSagt(d);
+  else if (d.a === 'bye' && id === LOKAL) { remove(p); schliessen(); }
   else if (d.a === 'bye') { remove(p); guests.add(id); joinScreen(id); }
   else if (['ok', 'opt', 'g', 'z', 't', 'seq'].includes(d.a) && p.scr && d.n === p.scr.n) g.onAnswer?.(p, d);
 }
@@ -56,7 +57,7 @@ function connect() {
   link = new Link(code, 'host', hid, key, {
     open: () => { $('#netz').hidden = true; }, down: () => { $('#netz').hidden = false; },
     fatal: c => { if (c === 4100) { $('#netz').textContent = 'Dieser Browser kann keine Handys verbinden (WebRTC fehlt). Bitte einen anderen Browser oder ein anderes Gerät am Fernseher nehmen.'; $('#netz').hidden = false; return; } if (c === 4009) { code = newCode(); key = newId(); hid = newId(); save(); connect(); if (inLobby) lobby(); } else { $('#netz').textContent = 'Krümelparty ist in einem anderen Fenster offen.'; $('#netz').hidden = false; } },
-    msg: m => { if (m.t === 'm') onPad(m.from, m.d); else if (m.t === 'join') { const p = seats.find(s => s.id === m.id); if (p) { p.on = true; p.away = false; p.seen = performance.now(); if (inLobby) lobby(); } } else if (m.t === 'leave') { guests.delete(m.id); const p = seats.find(s => s.id === m.id); if (p) { p.on = false; p.in = { ...p.in, x: 0, y: 0, b: false }; if (inLobby) lobby(); else Sound.play('away'); } } else if (m.t === 'pads') for (const p of seats) p.on = m.ids.includes(p.id); },
+    msg: m => { if (m.t === 'm') onPad(m.from, m.d); else if (m.t === 'join') { const p = seats.find(s => s.id === m.id); if (p) { p.on = true; p.away = false; p.seen = performance.now(); if (inLobby) lobby(); } } else if (m.t === 'leave') { guests.delete(m.id); const p = seats.find(s => s.id === m.id); if (p) { p.on = false; p.in = { ...p.in, x: 0, y: 0, b: false }; if (inLobby) lobby(); else Sound.play('away'); } } else if (m.t === 'pads') for (const p of seats) if (p.id !== LOKAL) p.on = m.ids.includes(p.id); },
   });
 }
 
@@ -70,7 +71,7 @@ const g = window.kp = {
   // Feste Schrittweite für die Regeln, freie Bildrate für das Bild
   sim(step, draw) { acc = 0; for (const p of g.humans) p.used = p.in.c; return g.loop(dt => { acc = Math.min(acc + dt, .1); let done = false; while (acc >= DT && !done) { acc -= DT; done = step(g.inputs(), DT); } draw(dt); return done; }); },
   inputs() { const r = {}; for (const p of g.humans) if (live(p)) { r[p.slot] = { ...p.in, press: p.in.c !== p.used }; p.used = p.in.c; } return r; },
-  p: id => g.players.find(p => p.id === id),
+  p: id => g.players.find(p => p.id === id), lokal: () => g.humans.some(p => p.id === LOKAL),
   pad(id, s, vor) { const p = g.humans.find(h => h.slot === id); if (p) setScr(p, s, vor); }, padAll(f) { for (const p of g.humans) setScr(p, typeof f === 'function' ? f(p) : f); },
   upd(id, u) { const p = g.humans.find(h => h.slot === id); if (!p) return; const o = JSON.stringify(u), d = {}; let ch = false; p.upd ??= {}; for (const k in u) if (JSON.stringify(p.upd[k]) !== JSON.stringify(u[k])) { d[k] = p.upd[k] = u[k]; ch = true; } if (ch && p.on) tell(p.id, { u: d }); return o; },
   buzz(id, v) { const p = g.humans.find(h => h.slot === id); if (p?.on) tell(p.id, { v }); },
@@ -84,7 +85,7 @@ const g = window.kp = {
   async answers({ time, on, done, draw }) { let t = time ?? 1e9; g.onAnswer = on; try { await g.loop(dt => { t -= dt; draw?.(dt, t); return t <= 0 || done(); }); } finally { g.onAnswer = null; } },
   async ready(sc, mount) { // sc: Handy-Seite; mount(liste, knopf) baut die iPad-Karte
     const ok = new Set(); let go = false; const face = Object.fromEntries(g.humans.map(p => [p.slot, el('div', { style: '--c:' + COLORS[p.slot].c }, el('img', { src: pic(p.animal), alt: p.name }))])); mount(el('div', { className: 'bereit' }, Object.values(face)), f => { go = f ?? true; }); g.padAll(p => ({ s: 'ready', ...(typeof sc === 'function' ? sc(p) : sc) }));
-    await g.answers({ on: (p, d) => { if (d.a === 'opt' && p === leiter && p.scr.extra?.some(e => e[0] === d.w)) { go = d.w; return; } if (d.a === 'ok' && !ok.has(p.slot)) { ok.add(p.slot); face[p.slot].classList.add('ok'); Sound.play('ready'); } }, done: () => go || (g.humans.some(live) && g.humans.every(p => ok.has(p.slot) || !live(p))), draw: g.idle }); g.ui(); return go;
+    await g.answers({ on: (p, d) => { if (d.a === 'opt' && p === leiter && p.scr.extra?.some(e => e[0] === d.w)) { go = d.w; return; } if (d.a === 'ok' && !ok.has(p.slot)) { ok.add(p.slot); face[p.slot].classList.add('ok'); Sound.play('ready'); } }, done: () => go || (g.humans.some(p => p.id !== LOKAL && live(p)) && g.humans.every(p => p.id === LOKAL || ok.has(p.slot) || !live(p))), draw: g.idle }); g.ui(); return go;
   },
 };
 function frame(now) {
@@ -101,7 +102,7 @@ for (const n of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListene
 
 // ---------- Seiten ----------
 let puppen = {};
-function lobbyBuehne() { stage.clear(); puppen = {}; tisch(stage, 15, 9); kanne(stage.world, -5.2, -2.6, .95); tasse(stage.world, 5.6, -2.8); buehne.kuchen(stage.world, 0, -2.4); stage.frame([-8.3, 8.3, -5.2, 5.2, 2.6], { l: .37, r: .02, t: .13, b: .2 }, .8); }
+function lobbyBuehne() { stage.rand = 0; stage.clear(); puppen = {}; tisch(stage, 15, 9); kanne(stage.world, -5.2, -2.6, .95); tasse(stage.world, 5.6, -2.8); buehne.kuchen(stage.world, 0, -2.4); stage.frame([-8.3, 8.3, -5.2, 5.2, 2.6], { l: .37, r: .02, t: .13, b: .2 }, .8); }
 function lobby() {
   const war = modiOffen; modiOffen = false; inLobby = true; running = false; g.onAnswer = null; g.hud(false); $('#gross').replaceChildren(); Sound.music('ruhe'); if (!stage.lob) { lobbyBuehne(); stage.lob = true; }
   for (const k in puppen) if (!seats.some(s => s.slot + s.animal === k)) { puppen[k].f.removeFromParent(); stage.untag(k); delete puppen[k]; }
@@ -110,8 +111,8 @@ function lobby() {
   const n = seats.filter(live).length, start = f => () => { if (seats.some(live)) f(); };
   const K = (t, s, f, c, o) => { const b = btn('', f, c, o); b.append(t, el('small', { textContent: s })); return b; };
   ui.replaceChildren(el('div', { className: 'start' }, el('div', { className: 'links' }, el('h1', { textContent: 'Krümelparty' }), box), el('div', { className: 'rechts' },
-    el('div', {}, el('div', { className: 'klein' }, el('button', { textContent: bots ? 'Computer spielt mit: an' : 'Computer spielt mit: aus', id: 'b-bots', on: { click: () => { bots = !bots; store.set('bots', bots ? '1' : '0'); Sound.play('tap'); lobby(); } } }), (TV || stage.schwach) && !(stage.r.flach && store.get('flach') !== '1') && el('button', { id: 'b-flach', textContent: stage.r.flach ? 'Einfache Grafik: an' : 'Einfache Grafik: aus', on: { click: () => { store.set('flach', stage.r.flach ? '0' : '1'); save(); location.reload(); } } }), el('button', { id: 'b-ton', textContent: !Sound.wach ? 'Ton einschalten' : Sound.on ? 'Ton: an' : 'Ton: aus', on: { click: () => { if (Sound.wach) Sound.toggle(); else Sound.unlock(); setTimeout(lobby, 120); } } })), el('div', { className: 'sitze' }, seats.map(s => el('div', { className: 'sitz' + (live(s) ? '' : ' weg'), style: '--c:' + COLORS[s.slot].c }, s.name + (live(s) ? '' : ' (weg)'), el('button', { textContent: '×', ariaLabel: s.name + ' entfernen', on: { click: () => { const x = s; remove(x); guests.add(x.id); joinScreen(x.id); } } }))))),
-    !seats.length && el('p', { className: 'leer', textContent: 'Scannt den Code mit euren Handys. Bis zu fünf können mitspielen.' }),
+    el('div', {}, el('div', { className: 'klein' }, MOEGLICH && !seats.some(s => s.id === LOKAL) && el('button', { id: 'b-lokal', textContent: 'Am iPad mitspielen', disabled: seats.length >= 5, on: { click: () => { Sound.unlock(); Sound.play('tap'); oeffnen(d => onPad(LOKAL, d)); } } }), el('button', { textContent: bots ? 'Computer spielt mit: an' : 'Computer spielt mit: aus', id: 'b-bots', on: { click: () => { bots = !bots; store.set('bots', bots ? '1' : '0'); Sound.play('tap'); lobby(); } } }), (TV || stage.schwach) && !(stage.r.flach && store.get('flach') !== '1') && el('button', { id: 'b-flach', textContent: stage.r.flach ? 'Einfache Grafik: an' : 'Einfache Grafik: aus', on: { click: () => { store.set('flach', stage.r.flach ? '0' : '1'); save(); location.reload(); } } }), el('button', { id: 'b-ton', textContent: !Sound.wach ? 'Ton einschalten' : Sound.on ? 'Ton: an' : 'Ton: aus', on: { click: () => { if (Sound.wach) Sound.toggle(); else Sound.unlock(); setTimeout(lobby, 120); } } })), el('div', { className: 'sitze' }, seats.map(s => el('div', { className: 'sitz' + (live(s) ? '' : ' weg'), style: '--c:' + COLORS[s.slot].c }, s.name + (live(s) ? '' : ' (weg)'), el('button', { textContent: '×', ariaLabel: s.name + ' entfernen', on: { click: () => { const x = s; remove(x); if (x.id === LOKAL) { schliessen(); return; } guests.add(x.id); joinScreen(x.id); } } }))))),
+    !seats.length && el('p', { className: 'leer', textContent: MOEGLICH ? 'Scannt den Code mit euren Handys, bis zu fünf können mitspielen. Kein Handy da? Tippe oben auf „Am iPad mitspielen“.' : 'Scannt den Code mit euren Handys. Bis zu fünf können mitspielen.' }),
     el('div', {}, el('div', { className: 'knopfe' }, party && K('Party fortsetzen', `Spiel ${party.i + 1} von ${party.list.length}`, start(() => runParty()), 'rot', { disabled: !n }), K('Partyabend kurz', 'vier Spiele, etwa 12 Minuten', start(() => newParty('kurz')), party ? '' : 'rot', { disabled: !n, id: 'b-kurz' }), K('Partyabend lang', 'sechs Spiele, etwa 25 Minuten', start(() => newParty('lang')), '', { disabled: !n, id: 'b-lang' }), !party && K('Einzelspiel', 'Modus aussuchen', start(modi), 'hell', { disabled: !n, id: 'b-einzel' }))))));
   fern.fokus(); neuerChef(); if (war && leiter?.on) resend(leiter);
   if (!task) g.loop(dt => { for (const k in puppen) { const o = puppen[k], s = seats.find(x => x.slot === o.s); o.vy -= 30 * dt; o.f.position.y += o.vy * dt; if (o.f.position.y <= 0) { if (o.vy < -6) o.f.userData.squash = 1; o.f.position.y = 0; o.vy = 0; const i = s && live(s) ? s.in : NONE; if (s && s.in.c !== o.c && o.c !== undefined) o.vy = 9; o.f.rotation.y += ((Math.hypot(i.x, i.y) > .2 ? Math.atan2(i.x, i.y) : 0) - o.f.rotation.y) * Math.min(1, dt * 10); } if (s) o.c = s.in.c; beleben(o.f, dt, 0); if (s) o.f.visible = true; } return false; }).catch(() => {});
@@ -123,7 +124,7 @@ function modi() {
 function besetzung(id) { const m = MODES[id]; g.humans = seats.filter(live); g.players = g.humans.map(p => ({ id: p.slot, bot: false, name: p.name, animal: p.animal, color: COLORS[p.slot].c })); if (m.bots && (bots || g.players.length < 2)) for (let i = 0; i < 5; i++) if (!g.players.some(p => p.id === i)) { const used = g.players.map(p => p.animal); g.players.push({ id: i, bot: true, name: BOTS[i], animal: ANIMALS.map(a => a[0]).find(a => !used.includes(a)), color: COLORS[i].c }); } g.players.sort((a, b) => a.id - b.id); }
 const wrap = async f => { running = true; leaveLobby(); fern.spiel(); try { await f(); } catch (e) { if (!(e instanceof Abort)) { console.error(e); g.fehler = String(e?.stack || e); } } finally { paused = false; $('#pause')?.remove(); fern.ruhe(); for (const s of seats) { s.scr = s.upd = s.vor = null; } running = false; task = null; $('#dreh').hidden = true; g.idle = null; lobby(); for (const s of seats) if (s.on) resend(s); } };
 async function einModus(id, runde) {
-  g.idle = null; g.frei = ['krakel', 'post', 'flunker', 'gedanke'].includes(id); besetzung(id); if (!g.players.length) throw new Abort(); const M = MODES[id], mod = PLAY[id]; stage.clear(); g.hud(false); Sound.music('ruhe'); mod.setup(g);
+  stage.rand = seats.some(s => s.id === LOKAL && live(s)) ? .075 : 0; g.idle = null; g.frei = ['krakel', 'post', 'flunker', 'gedanke'].includes(id); besetzung(id); if (!g.players.length) throw new Abort(); const M = MODES[id], mod = PLAY[id]; stage.clear(); g.hud(false); Sound.music('ruhe'); mod.setup(g);
   await g.ready({ title: M.name, text: M.text, how: M.how }, (faces, go) => g.ui(el('div', { className: 'karte', style: '--m:' + M.color }, el('div', { className: 'art', textContent: runde || M.art }), el('h2', { textContent: M.name }), el('p', { textContent: M.text }), el('ul', {}, M.how.map(t => el('li', { textContent: t }))), el('div', { className: 'fuss' }, faces, btn('Los geht’s', () => go(), 'hell', { id: 'b-go' })))));
   g.idle = null; const r = await mod.play(g); g.hud(false); Sound.play('ende'); return r; // {scores:{id:n}, unit, stars?, title}
 }
@@ -141,7 +142,7 @@ function newParty(len) { total = {}; stats = {}; party = { list: playlist(len, s
 const runParty = () => wrap(async () => { save(); while (party.i < party.list.length) { const id = party.list[party.i]; if (seats.filter(live).length < MODES[id].min) { party.i++; continue; } const r = await einModus(id, `Spiel ${party.i + 1} von ${party.list.length}`); await ergebnis(id, r, true); } await siegerehrung(); party = null; save(); });
 async function siegerehrung() {
   g.frei = false;  g.humans = seats.filter(s => s.slot in total || live(s)); g.players = g.humans.map(p => ({ id: p.slot, name: p.name, animal: p.animal, color: COLORS[p.slot].c })); const R = rank(Object.fromEntries(g.players.map(p => [p.id, total[p.id] || 0]))), A = awards(stats, g.players.map(p => p.id)); if (!R.length) return;
-  stage.clear(); g.ui(el('h1', { className: 'ehre', textContent: 'Siegerehrung' })); g.padAll({ s: 'wait', title: 'Trommelwirbel …', text: 'Schau aufs iPad' }); Sound.music(null); const b = buehne.podest(g, R); await b.auf(); Sound.play('tusch'); stage.konfetti(140); Sound.music('wild'); const w = R.filter(e => e.place === 0).map(e => g.p(e.id).name);
+  stage.rand = 0; stage.clear(); g.ui(el('h1', { className: 'ehre', textContent: 'Siegerehrung' })); g.padAll({ s: 'wait', title: 'Trommelwirbel …', text: 'Schau aufs iPad' }); Sound.music(null); const b = buehne.podest(g, R); await b.auf(); Sound.play('tusch'); stage.konfetti(140); Sound.music('wild'); const w = R.filter(e => e.place === 0).map(e => g.p(e.id).name);
   g.idle = b.draw; await g.ready(p => { const e = R.find(x => x.id === p.slot); return { title: A[p.slot].title, text: `Platz ${e.place + 1} mit ${e.s} Punkten. ${A[p.slot].sub}.`, btn: 'Fertig' }; }, (f, go) => g.ui(el('h1', { className: 'ehre', textContent: w.join(' und ') + (w.length > 1 ? ' gewinnen die Party!' : ' gewinnt die Party!') }), el('div', { className: 'titel' }, b.order.map(id => el('div', { style: '--c:' + g.p(id).color }, el('b', { textContent: A[id].title }), el('small', { textContent: A[id].sub })))), el('div', { className: 'unten' }, btn('Zurück zum Start', () => go(), 'rot', { id: 'b-ende' }))));
 }
 const weiterspielen = () => { paused = false; $('#pause')?.remove(); if (leiter?.on) tell(leiter.id, { p: false }); };
@@ -153,7 +154,7 @@ function chefSagt(d) {
 }
 const fern = fernbedienung({ ebene: () => $('#pause') || ($('#dreh').hidden ? ui : null), zurueck: () => { if (paused) weiterspielen(); else if (running) pause(); else if (modiOffen) lobby(); else return false; return true; }, pause: () => running && !paused && pause() }); if (TV || stage.schwach) { stage.sparen(2); document.documentElement.classList.add('tv'); }
 $('#b-pause').addEventListener('click', pause);
-connect(); lobby(); requestAnimationFrame(frame); setInterval(neuerChef, 400); if (TV || stage.schwach) setInterval(() => { const t = $('.technik'); if (t) t.textContent = `Grafik: ${stage.art}${stage.chip ? ', ' + stage.chip : ''}, ${Math.round(innerWidth * stage.dpr)} x ${Math.round(innerHeight * stage.dpr)}, ${Math.min(120, Math.round(1 / Math.max(.008, stage.slow)))} Bilder/s`; }, 1500); setInterval(() => { if (inLobby && $('.start')) { const j = seats.map(s => s.slot + ':' + live(s)).join(); if (j !== g.lj) { g.lj = j; lobby(); } } }, 1000);
+connect(); if (seats.some(s => s.id === LOKAL)) { if (MOEGLICH) oeffnen(d => onPad(LOKAL, d)); else seats.splice(seats.findIndex(s => s.id === LOKAL), 1); } lobby(); requestAnimationFrame(frame); setInterval(neuerChef, 400); if (TV || stage.schwach) setInterval(() => { const t = $('.technik'); if (t) t.textContent = `Grafik: ${stage.art}${stage.chip ? ', ' + stage.chip : ''}, ${Math.round(innerWidth * stage.dpr)} x ${Math.round(innerHeight * stage.dpr)}, ${Math.min(120, Math.round(1 / Math.max(.008, stage.slow)))} Bilder/s`; }, 1500); setInterval(() => { if (inLobby && $('.start')) { const j = seats.map(s => s.slot + ':' + live(s)).join(); if (j !== g.lj) { g.lj = j; lobby(); } } }, 1000);
 
 // Gibt es eine neuere Fassung? Dann lädt sich die Startseite neu; Raum, Spieler und Punkte bleiben erhalten
 async function frisch() { if (running || document.hidden || !inLobby || modiOffen) return; try { const v = (await (await fetch('version.json?' + Date.now(), { cache: 'no-store' })).json()).version; if (v && v !== VERSION && !running && inLobby && store.get('neu', sessionStorage) !== v) { store.set('neu', v, sessionStorage); save(); const u = new URL(location.href); u.searchParams.set('v', v); location.replace(u.href); } } catch { /* offline oder keine Angabe */ } }

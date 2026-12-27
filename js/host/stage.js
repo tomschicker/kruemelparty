@@ -37,7 +37,7 @@ export class Stage {
   // Kamera so weit weg, dass die Kiste [x0,x1,z0,z1,höhe] in den freien Bereich passt
   frame(box, pad, pitch = 1.02) { if (box) this.box = box; this.pad = { l: .02, r: .02, t: .13, b: .03, ...pad }; this.pitch = pitch; this.size(); }
   size() {
-    const w = innerWidth, h = innerHeight, c = this.cam, p = this.pad, [x0, x1, z0, z1, hh] = this.box, rw = 1 - p.l - p.r, rh = 1 - p.t - p.b, q = this.pitch || 1.02; this.w = w; this.h = h; this.r.setSize(w, h, false); c.aspect = w / h; c.clearViewOffset(); c.updateProjectionMatrix();
+    const w = innerWidth, h = innerHeight, c = this.cam, q0 = this.rand || 0, p = { ...this.pad, l: this.pad.l + q0, r: this.pad.r + q0 }, [x0, x1, z0, z1, hh] = this.box, rw = 1 - p.l - p.r, rh = 1 - p.t - p.b, q = this.pitch || 1.02; this.w = w; this.h = h; this.r.setSize(w, h, false); c.aspect = w / h; c.clearViewOffset(); c.updateProjectionMatrix();
     const pts = []; for (const x of [x0, x1]) for (const z of [z0, z1]) for (const y of [0, hh]) pts.push(new T.Vector3(x, y, z)); const v = new T.Vector3(); let lo = 5, hi = 150, cx = 0, cy = 0;
     for (let i = 0; i < 26; i++) { const d = (lo + hi) / 2; c.position.set((x0 + x1) / 2, Math.sin(q) * d, (z0 + z1) / 2 + Math.cos(q) * d); c.lookAt((x0 + x1) / 2, 0, (z0 + z1) / 2); c.updateMatrixWorld(); let a = 9, b = -9, e = 9, f = -9; for (const u of pts) { v.copy(u).project(c); a = Math.min(a, v.x); b = Math.max(b, v.x); e = Math.min(e, v.y); f = Math.max(f, v.y); } cx = (a + b) / 2; cy = (e + f) / 2; if ((b - a) / 2 < rw && (f - e) / 2 < rh) hi = d; else lo = d; }
     const tx = p.l + rw / 2, ty = p.t + rh / 2; c.setViewOffset(w, h, (.5 + cx / 2 - tx) * w, (.5 - cy / 2 - ty) * h, w, h); this.home = c.position.clone();

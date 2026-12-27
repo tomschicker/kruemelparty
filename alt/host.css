@@ -62,3 +62,9 @@
 .ohnegap #chips>*,.ohnegap .reiter>*,.ohnegap .rechtsoben>*,.ohnegap .klein>*,.ohnegap .sitze>*,.ohnegap .bereit>*,.ohnegap .gang>*,.ohnegap .kette>*,.ohnegap .unten>*,.ohnegap .herd>*,.ohnegap .herd>div>*,.ohnegap #b-pause i+i,.ohnegap .fuss>div>*,.ohnegap .chip>*,.ohnegap .sterne>*{margin-left:9px}.ohnegap #zeit+#info{margin-left:10px}.ohnegap .links>*+*,.ohnegap .voll>*+*{margin-top:12px}
 .alt .modus{display:block}.alt .modus img,.alt .zufall>b{position:absolute;left:0;top:0;width:100%;height:calc(100% - 56px)}.alt .modus div{position:absolute;left:0;right:0;bottom:0;height:56px;background:var(--m)}.alt .zufall div{background:var(--tinte)}.alt .zufall>b{text-align:center}
 .alt .links h1,.alt .ehre,.alt .pop,.alt #gross{-webkit-text-stroke:0;text-shadow:3px 0 #fff,-3px 0 #fff,0 3px #fff,0 -3px #fff,2px 2px #fff,-2px 2px #fff,2px -2px #fff,-2px -2px #fff}.alt #gross{color:var(--tinte)}
+/* Bedienung am Hauptgerät */
+#lokal{position:absolute;z-index:4;border:0;background:transparent;color-scheme:light}#lokal:not(.l-flug){border-radius:28px;box-shadow:0 12px 0 #2d1a3e2e}
+#lokal.l-flug{left:0;right:0;bottom:0;width:100%;height:46%}#lokal.l-mitte{left:50%;top:50%;transform:translate(-50%,-50%);width:760px;width:min(760px,92%);height:430px;height:min(430px,84%)}
+#lokal.l-unten{left:50%;transform:translateX(-50%);bottom:12px;width:840px;width:min(840px,94%);height:390px;height:min(390px,46%)}#lokal.l-gross{left:50%;transform:translateX(-50%);top:74px;width:1060px;width:min(1060px,96%);height:calc(100% - 88px)}
+#lokal.l-oben{left:50%;transform:translateX(-50%);top:74px;width:900px;width:min(900px,94%);height:330px;height:min(330px,46%)}#lokal.l-klein{height:200px}#lokal.l-seite{right:12px;top:74px;width:390px;width:min(390px,38%);height:290px}
+.krakel.mitlokal aside{align-self:end}
