@@ -1,54 +1,72 @@
 // Tortenreise: Regeln des Brettspiels, ganz ohne Anzeige. Die Ansicht liefert nur Entscheidungen (wahl, duell) und zeigt Meldungen (melde)
-import { shuffle } from './util.js';
-const K = { s: 'start', p: 'plus', m: 'minus', e: 'ereignis', d: 'duell', k: 'katze', t: 'tunnel', o: 'schatz' };
-export const FELDER = [...'sppepmpdpekptpmepdpepmpetpdm' + 'keome'].map(c => K[c]), RUND = 28, ABZWEIG = 6, EIN = 20;
-export const NACH = FELDER.map((_, i) => i === ABZWEIG ? [7, 28] : i === FELDER.length - 1 ? [EIN] : i < RUND ? [(i + 1) % RUND] : [i + 1]);
-const TUNNEL = [12, 24], STAENDE = [4, 8, 11, 13, 16, 18, 22, 25, 30];
-export const PREIS = 10, RUNDEN = { kurz: 5, mittel: 8, lang: 12 };
-// Lage der Felder auf dem Tisch: außen ein abgerundetes Rechteck, innen die Abkürzung
-export const LAGE = (() => {
-  const a = 9.9, b = 5.6, q = 2.7, P = []; for (let i = 0; i < 720; i++) { const t = i / 720 * Math.PI * 2 + Math.PI * .75, c = Math.cos(t), s = Math.sin(t); P.push([a * Math.sign(c) * Math.abs(c) ** (2 / q), b * Math.sign(s) * Math.abs(s) ** (2 / q)]); }
-  const L = [0]; for (let i = 1; i <= 720; i++) { const [x, z] = P[i % 720], [u, v] = P[i - 1]; L.push(L[i - 1] + Math.hypot(x - u, z - v)); } const out = []; for (let k = 0, i = 0; k < RUND; k++) { while (L[i] < k / RUND * L[720]) i++; out.push(P[i % 720]); }
-  const [x0, z0] = out[ABZWEIG], [x1, z1] = out[EIN], n = FELDER.length - RUND; for (let k = 1; k <= n; k++) { const t = k / (n + 1); out.push([x0 + (x1 - x0) * t, z0 + (z1 - z0) * t + Math.sin(t * Math.PI) * 1.2]); } return out;
-})();
+import { shuffle } from './util.js'; import { LAGE, NACH, RUND, BURG_AN, HAFEN_AN, HAFEN_AB } from './welt.js';
+export { LAGE, NACH, RUND, BURG_AN, HAFEN_AN, HAFEN_AB };
+const K = { s: 'start', l: 'laden', b: 'bahnhof', p: 'plus', e: 'ereignis', x: 'kanone', m: 'minus', r: 'rutsche', d: 'duell', v: 'vulkan', g: 'rad', k: 'katze', o: 'schatz' };
+export const FELDER = [...'slbpepxmpbrmdppepvbmvplgpdebgmepmdpmpep' + 'pkmoke'].map(c => K[c]);
+// Sechs Gebiete, jedes mit eigener Landschaft und eigenen Ereignissen
+export const GEBIETE = { dorf: 'Keksdorf', wald: 'Zuckerwald', eis: 'Eisberg', vulkan: 'Schokovulkan', markt: 'Jahrmarkt', hafen: 'Hafen', burg: 'Katzenburg' };
+export const gebiet = i => i >= RUND ? 'burg' : i < 3 || i > 35 ? 'dorf' : i < 8 ? 'wald' : i < 14 ? 'eis' : i < 22 ? 'vulkan' : i < 30 ? 'markt' : 'hafen';
+export const FELDINFO = { start: ['Start', 'Fünf Kekse jedes Mal, wenn du vorbeikommst'], plus: ['Keksbaum', 'Drei Kekse pflücken'], minus: ['Krümelloch', 'Drei Kekse fallen in den Katzenschatz'], ereignis: ['Geschenk', 'Eine Überraschung, passend zum Gebiet'], duell: ['Arena', 'Wer reagiert schneller? Es geht um fünf Kekse'], katze: ['Katze', 'Sie schnappt fünf Kekse für ihren Schatz'], schatz: ['Katzenschatz', 'Alles, was die anderen verloren haben, gehört dir'], bahnhof: ['Bahnhof', 'Der Krümelexpress bringt dich zum nächsten Bahnhof'], laden: ['Laden', 'Würfel und Glöckchen kaufen'], rad: ['Glücksrad', 'Einmal drehen, sechs Möglichkeiten'], rutsche: ['Rutschbahn', 'Den Eisberg hinunter, drei Felder weiter'], vulkan: ['Vulkan', 'Bricht aus: Alle im Vulkangebiet verlieren drei Kekse'], kanone: ['Zuckerkanone', 'Schießt dich kurz vor die goldene Torte'] };
+export const DINGE = { doppel: { name: 'Doppelwürfel', preis: 4, text: 'Zwei Würfel auf einmal' }, wunsch: { name: 'Wunschwürfel', preis: 6, text: 'Du bestimmst die Zahl' }, glocke: { name: 'Katzenglöckchen', preis: 3, text: 'Schützt einmal vor Verlust' } };
+export const RAD = [{ t: '+8', n: 8 }, { t: '−3', n: -3 }, { t: 'Alle +2', alle: 2 }, { t: 'Glöckchen', ding: 'glocke' }, { t: '+4', n: 4 }, { t: 'Torte für 5', gut: true }];
+export const BAHN = FELDER.map((f, i) => f === 'bahnhof' ? i : -1).filter(i => i >= 0), STAENDE = [3, 5, 8, 14, 16, 21, 24, 31, 34, 36];
+export const PREIS = 10, FAEHRE = 3, RUNDEN = { kurz: 5, mittel: 8, lang: 12 }, preis = s => s.gut ? 5 : PREIS;
 // Wie viele Schritte bis zu einem Feld (für Computer und Anzeige)
 export function weit(von, ziel) { let F = [von], n = 0; const da = new Set(F); while (F.length) { if (n && F.includes(ziel)) return n; n++; const G = []; for (const f of F) for (const x of NACH[f]) if (x === ziel || !da.has(x)) { da.add(x); G.push(x); } F = G; } return 99; }
-export function neu(ids, runden, rnd) { const b = { runde: 1, runden, phase: 'spiel', i: 0, reihe: [], schritte: {}, stand: 8, tuete: [], war: [], sp: ids.map(id => ({ id, pos: 0, kekse: 10, torten: 0, siege: 0, pech: 0, ereignisse: 0, weite: 0, solo: 0 })) }; b.stand = shuffle([11, 13, 16, 18], rnd)[0]; return b; }
 export const wer = (b, id) => b.sp.find(s => s.id === id), endspurt = b => b.runde > b.runden - 2;
+// Die Torte steht immer so, dass mehrere sie bald erreichen können
+function platzieren(b, rnd) { const L = STAENDE.filter(f => f !== b.stand && b.sp.every(s => s.pos !== f)).map(f => { const W = b.sp.map(s => weit(s.pos, f)); return [f, Math.abs(W.reduce((a, w) => a + w, 0) / W.length - 10) + (Math.min(...W) < 3 ? 5 : 0)]; }).sort((p, q) => p[1] - q[1]); b.stand = shuffle(L.slice(0, 3), rnd)[0][0]; }
+export const spieler = id => ({ id, pos: 0, kekse: 10, torten: 0, siege: 0, pech: 0, ereignisse: 0, weite: 0, solo: 0, ding: null, gut: false });
+export function neu(ids, runden, rnd) { const b = { v: 2, runde: 1, runden, phase: 'spiel', i: 0, reihe: [], schritte: {}, stand: -1, topf: 5, tuete: [], war: [], sp: ids.map(spieler) }; platzieren(b, rnd); return b; }
 export const tabelle = b => { const L = [...b.sp].sort((p, q) => q.torten - p.torten || q.kekse - p.kekse); return L.map(s => ({ id: s.id, place: L.findIndex(o => o.torten === s.torten && o.kekse === s.kekse), torten: s.torten, kekse: s.kekse })); };
 const nimm = (s, n) => { const w = Math.min(s.kekse, n); s.kekse -= w; return w; };
-function wandern(b, rnd) { const alt = b.stand, L = STAENDE.filter(f => f !== alt && b.sp.every(s => s.pos !== f)); b.stand = shuffle(L.length ? L : STAENDE.filter(f => f !== alt), rnd)[0]; return alt; }
+function wandern(b, rnd) { const alt = b.stand; platzieren(b, rnd); return alt; }
+// Verlorenes landet im Katzenschatz; ein Glöckchen schützt einmal
+function verlust(b, s, n) { if (s.ding === 'glocke') { s.ding = null; return { n: 0, glocke: true }; } const w = nimm(s, n); b.topf += w; return { n: w }; }
 
+// Vor dem Wurf: Darf ein Ding eingesetzt werden? Liefert {art} oder {art:'wunsch', n}
+export async function vorher(b, id, { wahl }) { const s = wer(b, id), d = s.ding; if (d !== 'doppel' && d !== 'wunsch') return { art: 'normal' }; if (!await wahl('ding', { ding: d })) return { art: 'normal' }; s.ding = null; if (d === 'doppel') return { art: 'doppel' }; return { art: 'wunsch', n: 1 + await wahl('zahl', {}) }; }
 // Ein ganzer Zug: Schritt für Schritt ziehen, unterwegs Start und Tortenstand, am Ende das Feld auslösen
 export async function zug(b, id, n, { wahl, melde, duell }, rnd) {
   const s = wer(b, id);
   for (let rest = n; rest > 0; rest--) {
-    const W = NACH[s.pos]; let z = W[0]; if (W.length > 1) z = W[await wahl('weg', { aussen: weit(W[0], b.stand), innen: weit(W[1], b.stand) }) ? 1 : 0]; s.pos = z; s.weite++; await melde({ k: 'schritt', id, rest: rest - 1 });
+    const W = NACH[s.pos], von = s.pos; let z = W[0]; if (von === BURG_AN || (von === HAFEN_AN && s.kekse >= FAEHRE)) { if (await wahl(von === BURG_AN ? 'burg' : 'faehre', { aussen: weit(W[0], b.stand) + 1, innen: weit(W[1], b.stand) + (W[1] === b.stand ? 0 : 1), topf: b.topf })) { z = W[1]; if (von === HAFEN_AN) { s.kekse -= FAEHRE; b.topf += FAEHRE; } } }
+    s.pos = z; s.weite++; await melde({ k: 'schritt', id, von, rest: rest - 1 });
     if (z === 0) { s.kekse += 5; await melde({ k: 'start', id, n: 5 }); }
-    if (z === b.stand) { if (s.kekse < PREIS) await melde({ k: 'arm', id, fehlt: PREIS - s.kekse }); else if (await wahl('torte', {})) { s.kekse -= PREIS; s.torten++; await melde({ k: 'torte', id }); const alt = wandern(b, rnd); await melde({ k: 'stand', id, alt }); } }
+    if (z === b.stand) { const p = preis(s); if (s.kekse < p) await melde({ k: 'arm', id, fehlt: p - s.kekse }); else if (await wahl('torte', { preis: p })) { s.kekse -= p; s.gut = false; s.torten++; await melde({ k: 'torte', id }); const alt = wandern(b, rnd); await melde({ k: 'stand', id, alt }); } }
   }
-  await feld(b, id, { melde, duell }, rnd);
+  await feld(b, id, { wahl, melde, duell }, rnd);
 }
-export const EREIGNISSE = ['wind', 'tausch', 'regen', 'krise', 'schwung', 'umzug', 'marmelade', 'runde', 'fund'];
-async function feld(b, id, { melde, duell }, rnd) {
+// Ereignisse je Gebiet
+export const EREIGNISSE = { dorf: ['runde', 'regen'], wald: ['fund', 'wind'], eis: ['fund', 'wind'], vulkan: ['krise', 'umzug'], markt: ['tausch', 'regen'], hafen: ['schwung', 'marmelade', 'umzug'], burg: ['fund', 'tausch'] };
+async function feld(b, id, { wahl, melde, duell }, rnd) {
   const s = wer(b, id), k = FELDER[s.pos], x2 = endspurt(b) ? 2 : 1, andere = b.sp.filter(o => o.id !== id);
-  if (k === 'plus') { s.kekse += 3 * x2; await melde({ k, id, n: 3 * x2 }); } else if (k === 'schatz') { s.kekse += 6 * x2; await melde({ k, id, n: 6 * x2 }); }
-  else if (k === 'minus') { s.pech++; await melde({ k, id, n: nimm(s, 3 * x2) }); }
-  else if (k === 'katze') { s.pech++; const w = nimm(s, 5); await melde({ k, id, n: w }); }
-  else if (k === 'tunnel') { s.pos = TUNNEL[s.pos === TUNNEL[0] ? 1 : 0]; await melde({ k, id }); }
+  if (k === 'plus') { s.kekse += 3 * x2; await melde({ k, id, n: 3 * x2 }); }
+  else if (k === 'minus') { s.pech++; await melde({ k, id, ...verlust(b, s, 3 * x2) }); }
+  else if (k === 'katze') { s.pech++; await melde({ k, id, ...verlust(b, s, 5) }); }
+  else if (k === 'schatz') { const n = b.topf + 3; b.topf = 0; s.kekse += n; await melde({ k, id, n }); }
+  else if (k === 'vulkan') { const L = b.sp.filter(o => gebiet(o.pos) === 'vulkan').map(o => { o.pech++; return { id: o.id, ...verlust(b, o, 3 * x2) }; }); await melde({ k, id, L }); }
+  else if (k === 'bahnhof') { const von = s.pos, i = BAHN.indexOf(von), z = BAHN[(i + 1) % BAHN.length], rund = z < von; s.pos = z; if (rund) s.kekse += 5; await melde({ k, id, von, rund }); }
+  else if (k === 'rutsche') { const von = s.pos; for (let i = 0; i < 3; i++) s.pos = NACH[s.pos][0]; s.kekse += 2; await melde({ k, id, von, n: 2 }); }
+  else if (k === 'kanone') { const von = s.pos; s.pos = zurueck(zurueck(b.stand)); await melde({ k, id, von }); }
+  else if (k === 'laden') { if (s.ding || s.kekse < 3) await melde({ k: 'ladenzu', id, voll: !!s.ding }); else { const w = await wahl('laden', { kekse: s.kekse }); if (w && DINGE[w] && s.kekse >= DINGE[w].preis) { s.kekse -= DINGE[w].preis; s.ding = w; await melde({ k: 'gekauft', id, ding: w }); } } }
+  else if (k === 'rad') { const i = rnd() * RAD.length | 0, r = RAD[i], o = { k, id, i }; if (r.alle) for (const q of b.sp) q.kekse += r.alle; else if (r.ding) { if (s.ding) { s.kekse += 3; o.statt = 3; } else s.ding = r.ding; } else if (r.gut) s.gut = true; else if (r.n > 0) s.kekse += r.n; else Object.assign(o, verlust(b, s, -r.n)); await melde(o); }
   else if (k === 'duell' && andere.length) { const g = shuffle(andere, rnd).sort((p, q) => q.kekse - p.kekse)[rnd() < .5 ? 0 : rnd() * andere.length | 0]; await melde({ k, id, gegen: g.id }); const w = await duell(id, g.id), v = w === id ? g.id : id, n = nimm(wer(b, v), 5); wer(b, w).kekse += n; await melde({ k: 'duellende', id: w, von: v, n }); }
   else if (k === 'ereignis') {
-    s.ereignisse++; const e = EREIGNISSE[rnd() * EREIGNISSE.length | 0], o = { k, id, e };
+    s.ereignisse++; const E = EREIGNISSE[gebiet(s.pos)], e = E[rnd() * E.length | 0], o = { k, id, e, von: s.pos };
     if (e === 'regen') for (const q of b.sp) q.kekse += 3; else if (e === 'fund') s.kekse += 8;
-    else if (e === 'krise') { const r = [...andere].sort((p, q) => q.kekse - p.kekse)[0]; if (r) { o.von = r.id; o.n = nimm(r, 5); s.kekse += o.n; } } else if (e === 'runde') { o.n = 0; for (const q of andere) { const w = nimm(q, 1); o.n += w; s.kekse += w; } }
+    else if (e === 'krise') { const r = [...andere].sort((p, q) => q.kekse - p.kekse)[0]; if (r) { o.geber = r.id; o.n = nimm(r, 5); s.kekse += o.n; } } else if (e === 'runde') { o.n = 0; for (const q of andere) { const w = nimm(q, 2); o.n += w; s.kekse += w; } }
     else if (e === 'tausch') { const q = andere[rnd() * andere.length | 0]; if (q) { [s.pos, q.pos] = [q.pos, s.pos]; o.mit = q.id; } } else if (e === 'umzug') o.alt = wandern(b, rnd);
     else if (e === 'schwung') for (let i = 0; i < 3; i++) s.pos = NACH[s.pos][0]; else if (e === 'marmelade') for (let i = 0; i < 3; i++) s.pos = zurueck(s.pos); else if (e === 'wind') for (const q of andere) for (let i = 0; i < 2; i++) q.pos = zurueck(q.pos);
     await melde(o);
   }
 }
-const zurueck = p => p === 28 ? ABZWEIG : p > 28 ? p - 1 : (p + RUND - 1) % RUND;
-// Computer: Torte immer kaufen, sonst den kürzeren Weg zum Stand
-export const denkt = (b, id, was, o) => was === 'torte' ? 1 : o.innen < o.aussen && wer(b, id).kekse >= PREIS - 3 ? 1 : 0;
+export const zurueck = p => p === RUND ? BURG_AN : p > RUND ? p - 1 : (p + RUND - 1) % RUND;
+// Computer: Torte immer kaufen, Schatz und Fähre nur, wenn es sich lohnt
+export function denkt(b, id, was, o) {
+  const s = wer(b, id), d = weit(s.pos, b.stand), reich = s.kekse >= preis(s) - 3; if (was === 'torte') return 1; if (was === 'burg') return b.topf >= 12 || (reich && o.innen < o.aussen) ? 1 : 0; if (was === 'faehre') return reich && s.kekse >= preis(s) + FAEHRE && o.innen < o.aussen ? 1 : 0;
+  if (was === 'laden') return s.kekse >= PREIS + 6 ? 'wunsch' : s.kekse >= PREIS + 3 ? 'glocke' : null; const w = d - (b.schritte[id] || 0); if (was === 'ding') return o.ding === 'doppel' ? (d > 5 ? 1 : 0) : reich && w >= 1 && w <= 6 ? 1 : 0; if (was === 'zahl') return Math.max(1, Math.min(6, w)) - 1; return 0;
+}
 
 // ---------- Minispiele ----------
 // Vier Aufstellungen; "still" spielen nur Menschen

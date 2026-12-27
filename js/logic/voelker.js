@@ -1,13 +1,13 @@
 // Völkerball mit Marshmallows: treffen und fangen bringt je einen Punkt
 import { clamp, hyp, stick, drive, toward } from './util.js';
-export const W = 21, H = 12.4, R = .6, TIME = 80;
-export function create(L, rnd) { const n = Math.max(3, L.length - 1), s = { t: TIME, rnd, ev: [], tore: [0, 0], ents: L.map(p => ({ ...p, x: (p.team ? 1 : -1) * (5 + p.nr * 1.6), z: (p.nr - 1) * 3, vx: 0, vz: 0, dir: p.team ? -Math.PI / 2 : Math.PI / 2, hat: null, stun: 0, safe: 1.5, cd: 0, fang: 0, tor: 0, gef: 0, tt: 0 })), baelle: [] }; for (let i = 0; i < n; i++) s.baelle.push({ n: i, x: (i % 2 ? 1 : -1) * 2, z: (i - (n - 1) / 2) * 2.4, vx: 0, vz: 0, flug: 0, by: null, bei: null }); return s; }
+export const W = 23.6, H = 14, R = .6, TIME = 80;
+export function create(L, rnd) { const n = Math.max(3, L.length - 1), s = { t: TIME, rnd, ev: [], tore: [0, 0], ents: L.map(p => ({ ...p, x: (p.team ? 1 : -1) * (5.6 + p.nr * 1.7), z: (p.nr - 1) * 3.3, vx: 0, vz: 0, dir: p.team ? -Math.PI / 2 : Math.PI / 2, hat: null, stun: 0, safe: 1.5, cd: 0, fang: 0, tor: 0, gef: 0, tt: 0 })), baelle: [] }; for (let i = 0; i < n; i++) s.baelle.push({ n: i, x: (i % 2 ? 1 : -1) * 2, z: (i - (n - 1) / 2) * 2.4, vx: 0, vz: 0, flug: 0, by: null, bei: null }); return s; }
 export function step(s, inp, dt) {
   s.ev.length = 0; s.t -= dt; const ev = (k, e, o) => s.ev.push({ k, id: e.id, x: e.x, z: e.z, ...o });
   for (const e of s.ents) {
-    for (const k of ['stun', 'safe', 'cd', 'fang']) e[k] = Math.max(0, e[k] - dt); const i = e.bot || !inp[e.id] ? bot(s, e, dt) : inp[e.id], [x, y] = e.stun ? [0, 0] : stick(i); drive(e, x, y, e.hat ? 5.2 : 6, 11, dt); const r = e.team ? [.7, W / 2 - R] : [-W / 2 + R, -.7]; e.x = clamp(e.x, r[0], r[1]); e.z = clamp(e.z, -H / 2 + R, H / 2 - R);
+    for (const k of ['stun', 'safe', 'cd', 'fang']) e[k] = Math.max(0, e[k] - dt); const i = e.bot || !inp[e.id] ? bot(s, e, dt) : inp[e.id], [x, y] = e.stun ? [0, 0] : stick(i); drive(e, x, y, e.hat ? 5.6 : 6.5, 11, dt); const r = e.team ? [.7, W / 2 - R] : [-W / 2 + R, -.7]; e.x = clamp(e.x, r[0], r[1]); e.z = clamp(e.z, -H / 2 + R, H / 2 - R);
     if (i.press && !e.stun && !e.cd) {
-      if (e.hat) { let a = e.dir, best = 9; for (const o of s.ents) if (o.team !== e.team && !o.stun) { const d = toward(e, { x: o.x + o.vx * .35, z: o.z + o.vz * .35 }), w = Math.atan2(d.x, d.y), q = Math.abs(Math.atan2(Math.sin(w - e.dir), Math.cos(w - e.dir))); if (q < .65 && q * 6 + d.d * .3 < best) { best = q * 6 + d.d * .3; a = w; } } const b = e.hat; e.hat = null; e.cd = .5; Object.assign(b, { bei: null, by: e, x: e.x + Math.sin(a) * .9, z: e.z + Math.cos(a) * .9, vx: Math.sin(a) * 14, vz: Math.cos(a) * 14, flug: 1.5 }); ev('wurf', e); }
+      if (e.hat) { let a = e.dir, best = 9; for (const o of s.ents) if (o.team !== e.team && !o.stun) { const d = toward(e, { x: o.x + o.vx * .35, z: o.z + o.vz * .35 }), w = Math.atan2(d.x, d.y), q = Math.abs(Math.atan2(Math.sin(w - e.dir), Math.cos(w - e.dir))); if (q < .65 && q * 6 + d.d * .3 < best) { best = q * 6 + d.d * .3; a = w; } } const b = e.hat; e.hat = null; e.cd = .5; Object.assign(b, { bei: null, by: e, x: e.x + Math.sin(a) * .9, z: e.z + Math.cos(a) * .9, vx: Math.sin(a) * 15.5, vz: Math.cos(a) * 15.5, flug: 1.5 }); ev('wurf', e); }
       else { e.fang = .42; e.cd = 1; ev('greif', e); }
     }
   }
