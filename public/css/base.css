@@ -11,3 +11,5 @@ p{margin:0}button{font:inherit;color:inherit;border:0;background:none;padding:0;
 .kn{background:var(--tinte);color:#fff;border-radius:18px;padding:0 26px;min-height:58px;font:400 21px/1.1 Titan,sans-serif;box-shadow:0 6px 0 #0003;transition:transform .08s,box-shadow .08s}
 .kn:active{transform:translateY(5px);box-shadow:0 1px 0 #0003}.kn.rot{background:var(--rot)}.kn.hell{background:#fff;color:var(--tinte)}.kn:disabled{opacity:.45}
 :focus-visible{outline:4px solid var(--tinte);outline-offset:3px}
+
+.kn.gold{background:#ffc21a;color:var(--tinte)}

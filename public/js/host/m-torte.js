@@ -12,7 +12,7 @@ function tablett(g, i) {
 export function setup(g) { g.stage.frame([-13, 13, -7.4, 8.6, .8], { t: .12, b: .02 }, 1.12); g.tb = tablett(g, 0); }
 export async function play(g) {
   const st = g.stage, res = []; let q = 0; g.sound.music('ruhe');
-  for (let i = 0; i < L.LEVELS.length; i++) {
+  for (let i = 0; i < (g.kurz ? 1 : L.LEVELS.length); i++) {
     if (i) { st.clear(); g.tb = tablett(g, i); } const s = L.create(i, g.players), G = g.tb, t = G.userData.t, F = {}, A = {}; for (const p of g.players) { const [x, z] = SITZ[p.id], f = F[p.id] = puppe(g, p, 1.05); f.position.set(x, 0, z); f.rotation.y = Math.atan2(-x, -z + (z > 6 ? 16 : 0)) ; const a = A[p.id] = new T.Group(); a.userData.sch = null; part(a, cone(), mat(p.color), 0, 0, 1.2, .32, .7, .32, Math.PI / 2); a.position.set(x, .4, z); st.world.add(a); }
     g.hud(true, {}); g.info(s.L.name); g.padAll({ s: 'stick', title: 'Kippt das Tablett!', note: `Knopf halten: ${L.need(g.players.length)} von ${g.players.length} bremsen`, btn: 'Bremsen' });
     const draw = dt => {
@@ -27,5 +27,5 @@ export async function play(g) {
     }, draw);
     const n = L.stars(s); res.push(n); q += n; for (const p of g.players) g.stat(p.id, 'bremse', s.help[p.id]); g.big(s.done ? ['', 'Geschafft!', 'Lecker!', 'Perfekt!'][n] : 'Zeit ist um!', 1.8); g.sound.play(s.done ? 'tusch' : 'schlecht'); if (s.done) { t.position.set(s.L.goal.x, 0, s.L.goal.z); st.puff(s.L.goal.x, 1, s.L.goal.z, '#ffc93c', 14, 5); } g.padAll({ s: 'wait', title: s.done ? 'Torte serviert!' : 'Zeit ist um!', text: `${n} von 3 Sternen auf diesem Tablett` }); await g.wait(2.2, dt => { beleben(F[g.players[0].id], dt); });
   }
-  const d = res.filter(Boolean).length; return { stars: Math.round(q / 3), title: d === 3 ? 'Alle Torten serviert!' : d ? `${d} von 3 Torten serviert` : 'Heute gibt es Krümel', text: `Zusammen ${q} von 9 Sternen` };
+  const d = res.filter(Boolean).length; if (g.kurz) return { stars: q, title: q ? 'Torte serviert!' : 'Heute gibt es Krümel', text: `${q} von 3 Sternen` }; return { stars: Math.round(q / 3), title: d === 3 ? 'Alle Torten serviert!' : d ? `${d} von 3 Torten serviert` : 'Heute gibt es Krümel', text: `Zusammen ${q} von 9 Sternen` };
 }

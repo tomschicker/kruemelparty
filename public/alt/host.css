@@ -69,9 +69,16 @@
 #lokal.l-oben{left:50%;transform:translateX(-50%);top:74px;width:900px;width:min(900px,94%);height:330px;height:min(330px,46%)}#lokal.l-klein{height:200px}#lokal.l-seite{right:12px;top:74px;width:390px;width:min(390px,38%);height:290px}
 .krakel.mitlokal aside{align-self:end}
 /* Beitreten mit vollem Spielbild */
-.gast #ui,.gast #hud,.gast #ui *{pointer-events:none}.gast #b-pause:not(.darf){visibility:hidden}.gast #ui .links .qr,.gast #ui .klein,.gast #ui .knopfe,.gast #ui .sitz button,.gast #ui .fuss .kn,.gast #ui .rechtsoben,.gast #ui .unten .kn{display:none}
+.gast #ui,.gast #hud,.gast #ui *{pointer-events:none}.gast #b-pause:not(.darf){visibility:hidden}.gast #ui .links .qr,.gast #ui .start .klein,.gast #ui .knopfe,.gast #ui .sitz button,.gast #ui .fuss .kn,.gast #ui .rechtsoben,.gast #ui .unten .kn{display:none}
 #gastleiste{position:absolute;z-index:5;right:14px;right:max(14px,env(safe-area-inset-right));bottom:14px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:10px}#gastleiste button{background:#fff;border-radius:99px;min-height:50px;padding:0 20px;font-weight:900}#gastleiste #g-menue{background:var(--rot);color:#fff}
 #gastunten{position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:14px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center}#gastunten .kn{white-space:nowrap}#g-mehr{display:flex;gap:10px}
 body.gedreht{top:auto;right:auto;bottom:auto;left:auto;left:100vw;top:0;width:var(--gw);height:var(--gh);transform-origin:0 0;transform:rotate(90deg)}
 .gast .blatt{--b:calc(var(--gh) / var(--z,1) - 104px);--b:min(calc(var(--gh) / var(--z,1) - 104px),calc(var(--gw) / var(--z,1) - 400px))}
 .flachbild #lokal.l-unten,.flachbild #lokal.l-oben,.flachbild #lokal.l-klein,.flachbild #lokal.l-gross,.flachbild #lokal.l-mitte,#lokal.l-voll{left:0;right:0;top:0;bottom:0;transform:none;width:100%;height:100%;border-radius:0}.flachbild #lokal.l-seite:not(.l-voll){top:44px;right:6px;width:36%;height:calc(100% - 52px)}.flachbild #lokal.l-flug{height:58%}.flachbild #gastunten .kn,.flachbild #gastleiste button{min-height:42px;font-size:16px}
+/* Tortenreise */
+.knopfe .breit{grid-column:1/-1}
+#hud.brett .chip{padding-right:12px;gap:7px}#hud.brett .chip b{display:flex;gap:8px;font-size:20px}#hud.brett .chip .w{display:flex;align-items:center;gap:2px;overflow:visible}#hud.brett .chip .w img{width:27px;height:27px;padding:0;background:none;border-radius:0}
+.frage.tafel{justify-content:stretch;justify-items:center;margin:0}.reiter button{white-space:nowrap}.tafel{animation:rein .25s cubic-bezier(.2,1.4,.4,1)}@keyframes rein{from{transform:translateX(-50%) scale(.8);opacity:0}}
+.frage.tafel h2{font-size:3vw;font-size:clamp(25px,3vw,36px)}.tafel.los{background:#1f9d55;color:#fff}.frage.tafel.los h2{font-size:64px}.tafel.los2 img{width:300px;height:177px;object-fit:cover;border-radius:18px;justify-self:center}
+.reise{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;max-width:980px;width:100%;margin:0 auto}.reise ul{margin:0;padding:0;list-style:none;display:grid;gap:9px}.reise li{background:#fff;border-radius:16px;padding:12px 20px;font-size:20px;font-weight:700}
+.felder{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}.felder div{background:var(--c);color:#fff;border-radius:16px;padding:10px 6px;text-align:center}.felder b{display:block;font:400 22px/1.1 Titan}.felder span{font-size:15px;font-weight:700}

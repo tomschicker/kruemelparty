@@ -2,7 +2,7 @@ import { zieh } from './vorrat.js';
 import { tally } from '../logic/wer.js'; import { FRAGEN } from '../logic/texte.js'; import { shuffle } from '../logic/util.js'; import { tisch } from './stage.js'; import { reihe } from './buehne.js';
 export function setup(g) { tisch(g.stage, 19, 6); g.wr = reihe(g, g.players.map(p => p.id)); g.stage.frame([-9.6, 9.6, -2.5, 3.2, 6.2], { t: .34, b: .03 }, .45); g.idle = g.wr.draw; }
 export async function play(g) {
-  const ids = g.players.map(p => p.id), sum = Object.fromEntries(ids.map(i => [i, 0])), el = g.el, N = 6, R = g.wr; g.sound.music('denk');
+  const ids = g.players.map(p => p.id), sum = Object.fromEntries(ids.map(i => [i, 0])), el = g.el, N = g.kurz ? 3 : 6, R = g.wr; g.sound.music('denk');
   for (let r = 0; r < N; r++) {
     const q = zieh('wer', FRAGEN), votes = {}, info = el('p', { textContent: 'Stimmt geheim auf euren Handys ab.' }); g.hud(true, {}, 'rechts'); g.sound.play('gut'); g.ui(el('div', { className: 'frage' }, el('small', { textContent: `Frage ${r + 1} von ${N}` }), el('h2', { textContent: q }), info));
     g.padAll({ s: 'opts', title: q, opts: g.players.map(p => ({ t: p.name, slot: p.id, animal: p.animal })), time: 25, change: true });

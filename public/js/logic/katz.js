@@ -1,6 +1,8 @@
 import { clamp, hyp, stick, drive, pushOut, toward, NONE } from './util.js';
 export const W = 22, H = 14, TIME = 50, HOLE = { x: -9.4, z: 0, r: 1.7 };
 export const PROPS = [{ k: 'kanne', x: 1.2, z: -.6, r: 1.5 }, { k: 'tasse', x: -3.6, z: -4, r: .95 }, { k: 'zucker', x: -3.2, z: 4, r: .9 }, { k: 'tasse', x: 5.4, z: 5.9, r: .95 }, { k: 'vase', x: 5.2, z: -6, r: .8 }];
+// Brettspiel: so viele Punkte brauchen die Mäuse zusammen, um die Katze zu schlagen
+export const ZIEL = { 1: 3, 2: 7, 3: 13, 4: 20 };
 const SMALL = 10, BIG = 2, FREE = .8, MAXCUP = 12;
 
 export function create(players, cat, rnd, time = TIME) {

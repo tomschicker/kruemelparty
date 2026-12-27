@@ -9,11 +9,11 @@ function platte(st) {
 }
 export function setup(g) { g.stage.frame([-9.6, 9.6, -8.2, 8.6, 1.2], { t: .13, b: .02 }); g.kr = platte(g.stage); }
 export async function play(g) {
-  const sum = Object.fromEntries(g.players.map(p => [p.id, 0])), st = g.stage, N = 3; g.sound.music('wild');
+  const sum = Object.fromEntries(g.players.map(p => [p.id, 0])), st = g.stage, N = g.kurz ? 1 : 3; g.sound.music('wild');
   for (let r = 0; r < N; r++) {
     if (r) { st.clear(); g.kr = platte(st); } const s = L.create(g.players, rng(Math.random() * 1e9)), F = {}, S = {}, cubes = new Map(), rings = g.kr; let broke = 0;
     for (const e of s.ents) { const p = g.p(e.id); F[e.id] = puppe(g, p, 1.05); F[e.id].position.set(e.x, 0, e.z); const u = S[e.id] = new T.Group(); part(u, cyl(), mat('#ffffff', { roughness: .25 }), 0, -.1, 0, 1.15, .12, 1.15); part(u, ball(), mat(p.color), 0, -.25, 0, .8, .25, .8); u.visible = false; st.world.add(u); }
-    g.hud(true, sum); g.info(`Runde ${r + 1} von ${N}`); g.padAll({ s: 'stick', title: 'Schubs sie runter!', note: 'Bleib auf dem Tisch', btn: 'Rempeln', cd: 1.5 });
+    g.hud(true, sum); g.info(N > 1 ? `Runde ${r + 1} von ${N}` : ''); g.padAll({ s: 'stick', title: 'Schubs sie runter!', note: 'Bleib auf dem Tisch', btn: 'Rempeln', cd: 1.5 });
     const draw = dt => {
       for (const e of s.ents) { const f = F[e.id], u = S[e.id]; if (e.out && !e.rim) { f.position.x += e.vx * dt * .5; f.position.z += e.vz * dt * .5; f.position.y = -16 * e.fall * e.fall; f.rotation.x += dt * 7; } else if (e.rim) { if (!u.visible) { u.visible = true; f.rotation.x = 0; f.position.set(e.x, 0, e.z); st.puff(e.x, .3, e.z); } folge(f, e, dt, .1 + Math.sin(s.t * 3 + e.id) * .12); u.position.copy(f.position); } else { folge(f, e, dt); if (e.dash) f.userData.body.rotation.x = .5; } kopf(g, e.id, f, 2.35); st.tags.get(e.id).hide = e.out && !e.rim; }
       for (const c of s.cubes) { let m = cubes.get(c.n); if (!m) { m = part(st.world, new T.BoxGeometry(.7, .7, .7), mat('#ffffff', { roughness: .9 }), c.x, .6, c.z, 1); cubes.set(c.n, m); } m.position.set(c.x, .6, c.z); m.rotation.x += dt * 9; m.rotation.z += dt * 7; } for (const [n, m] of cubes) if (!s.cubes.some(c => c.n === n)) { st.puff(m.position.x, .6, m.position.z, '#ffffff', 5); m.removeFromParent(); cubes.delete(n); }

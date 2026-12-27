@@ -12,7 +12,7 @@ async function tippen(g, { titel, text, zeit, pruef, seite = 'tippen' }) { const
 export const finger = {
   setup: buehne(.52),
   async play(g) {
-    const R = g.wr, F = L.folge(Math.random), sum = null_(g); g.hud(true, sum, 'rechts'); g.sound.music('wild'); const bild = g.el('img', { alt: '' }), box = g.el('div', { className: 'gang' }, bild), k = karte(g, 'Finger weg!', 'Bereit?', box); bild.style.visibility = 'hidden'; g.padAll({ s: 'stick', nur: true, title: 'Nur Essbares!', note: 'Alles andere: Finger weg', btn: 'Schnapp!' }); await g.count(R.draw); const alt = Object.fromEntries(g.humans.map(p => [p.slot, p.in.c]));
+    const R = g.wr, F = L.folge(Math.random).slice(0, g.kurz ? 9 : 99), sum = null_(g); g.hud(true, sum, 'rechts'); g.sound.music('wild'); const bild = g.el('img', { alt: '' }), box = g.el('div', { className: 'gang' }, bild), k = karte(g, 'Finger weg!', 'Bereit?', box); bild.style.visibility = 'hidden'; g.padAll({ s: 'stick', nur: true, title: 'Nur Essbares!', note: 'Alles andere: Finger weg', btn: 'Schnapp!' }); await g.count(R.draw); const alt = Object.fromEntries(g.humans.map(p => [p.slot, p.in.c]));
     const taps = () => { const L2 = []; for (const p of g.humans) if (g.live(p) && p.in.c !== alt[p.slot]) { alt[p.slot] = p.in.c; L2.push(p.slot); } return L2; };
     for (const [i, e] of F.entries()) {
       k.T.textContent = '…'; bild.style.visibility = 'hidden'; await g.wait(e.pause, dt => { taps(); R.draw(dt); }); bild.src = speise(e.k); bild.style.visibility = ''; k.T.textContent = e.gut ? '' : ''; k.T.textContent = `${i + 1} von ${F.length}`; g.sound.play('nimm'); const da = []; let t = 0;
@@ -39,7 +39,7 @@ export const dieb = {
 export const flunker = {
   setup: buehne(.5, 3.4),
   async play(g) {
-    const R = g.wr, ids = g.players.map(p => p.id), sum = null_(g), N = 5; g.sound.music('denk');
+    const R = g.wr, ids = g.players.map(p => p.id), sum = null_(g), N = g.kurz ? 2 : 5; g.sound.music('denk');
     for (let r = 0; r < N; r++) {
       const q = zieh('kurios', KURIOS), liste = g.el('div', { className: 'antworten' }); g.hud(true, sum, 'rechts'); const k = karte(g, `Frage ${r + 1} von ${N}`, q.f, liste); k.I.textContent = 'Denkt euch eine falsche Antwort aus, die echt klingt.'; g.sound.play('gut'); const X = await tippen(g, { titel: q.f, text: 'Erfinde eine glaubwürdige Flunkerei', zeit: 50, pruef: t => check(t, q.a) === 'ja' ? 'Das stimmt ja wirklich! Denk dir etwas Falsches aus.' : '' }), A = L.antworten(q.a, X, Math.random), W = {};
       k.I.textContent = 'Welche Antwort ist die echte?'; liste.replaceChildren(...A.map((a, i) => g.el('div', {}, g.el('b', { textContent: 'ABCDEF'[i] }), g.el('span', { textContent: a.t })))); g.padAll(p => ({ s: 'opts', title: 'Welche Antwort ist echt?', time: 30, change: true, opts: A.map((a, i) => ({ t: `${'ABCDEF'[i]}: ${a.t}`, nr: i, mein: a.von.includes(p.slot) })).filter(o => !o.mein).map(({ t, nr }) => ({ t, nr })) })); let rest = 0;
@@ -52,7 +52,7 @@ export const flunker = {
 export const auktion = {
   setup: buehne(.5, 4),
   async play(g) {
-    const R = g.wr, ids = g.players.map(p => p.id), geld = Object.fromEntries(ids.map(i => [i, L.TALER])), wert = null_(g), PK = L.pakete(Math.random); g.sound.music('denk'); let spion = shuffle(ids);
+    const R = g.wr, ids = g.players.map(p => p.id), geld = Object.fromEntries(ids.map(i => [i, L.TALER])), wert = null_(g), PK = g.kurz ? L.pakete(Math.random).slice(0, 4) : L.pakete(Math.random); g.sound.music('denk'); let spion = shuffle(ids);
     for (const [r, [was, w, hin]] of PK.entries()) {
       const sp = spion[r % spion.length], G = {}, paket = g.el('div', { className: 'paket' }, g.el('i'), g.el('b', { textContent: '?' })); g.hud(true, Object.fromEntries(ids.map(i => [i, `${geld[i]} T`])), 'rechts'); const k = karte(g, `Paket ${r + 1} von ${PK.length}`, hin, paket); k.I.textContent = `Bietet geheim! ${g.p(sp).name} durfte heimlich hineinschauen.`; g.sound.play('hol');
       g.padAll(p => ({ s: 'gebot', max: geld[p.slot], time: 25, title: hin, text: p.slot === sp ? `Nur du weißt es: ${was}, ${w} ${Math.abs(w) === 1 ? 'Punkt' : 'Punkte'}!` : `${g.p(sp).name} hat hineingeschaut. Kannst du dem Gesicht trauen?` })); await g.answers({ time: 25.6, on: (p, d) => { if (d.a === 'opt' && Number.isInteger(d.v) && d.v >= 0 && d.v <= geld[p.slot] && !(p.slot in G)) { G[p.slot] = d.v; g.ch[p.slot].e.classList.add('da'); g.sound.play('ready'); } }, done: () => alle(g, i => i in G), draw: (dt, t) => { g.time(Math.max(0, t - .6)); R.draw(dt); } }); g.time(null); g.mark(() => false);
@@ -66,7 +66,7 @@ export const auktion = {
 export const gedanke = {
   setup: buehne(.46, 4),
   async play(g) {
-    const R = g.wr, ids = g.players.map(p => p.id), sum = null_(g), N = 7; g.sound.music('denk');
+    const R = g.wr, ids = g.players.map(p => p.id), sum = null_(g), N = g.kurz ? 3 : 7; g.sound.music('denk');
     for (let r = 0; r < N; r++) {
       const q = zieh('gedanke', GEDANKEN), liste = g.el('div', { className: 'antworten' }); g.hud(true, sum, 'rechts'); const k = karte(g, `Stichwort ${r + 1} von ${N}`, q, liste); k.I.textContent = 'Was schreiben die anderen? Schreib dasselbe!'; g.sound.play('gut'); const X = await tippen(g, { titel: q, text: 'Schreib das Erste, was dir einfällt', zeit: 25 }), G = L.gruppen(X), P = L.gleichPunkte(G); g.sound.play('trommel'); g.padAll({ s: 'wait', title: 'Mal sehen …' }); await g.wait(1.2, R.draw);
       const beste = G[0]?.wer.length || 0; liste.replaceChildren(...G.map(a => g.el('div', { className: a.wer.length > 1 ? 'ja' : '' }, g.el('b', { textContent: a.wer.length + 'x' }), g.el('span', { textContent: a.t }), g.el('small', { textContent: a.wer.map(i => g.p(i).name).join(', ') })))); k.I.textContent = beste === ids.length && beste > 1 ? 'Alle dasselbe! Unheimlich!' : beste > 1 ? 'Zwei Köpfe, ein Gedanke!' : 'Heute denkt jeder für sich.'; g.sound.play(beste > 1 ? 'tusch' : 'schlecht'); if (beste === ids.length && beste > 1) g.stage.konfetti(50);
@@ -77,7 +77,7 @@ export const gedanke = {
 export const schaetz = {
   setup: buehne(.42, 4.8),
   async play(g) {
-    const R = g.wr, st = g.stage, ids = g.players.map(p => p.id), sum = null_(g), N = Q.RUNDEN, weg = () => { for (const i of ids) st.untag('z' + i); }; g.sound.music('denk');
+    const R = g.wr, st = g.stage, ids = g.players.map(p => p.id), sum = null_(g), N = g.kurz ? 3 : Q.RUNDEN, weg = () => { for (const i of ids) st.untag('z' + i); }; g.sound.music('denk');
     for (let r = 0; r < N; r++) {
       const q = zieh('schaetz', Q.FRAGEN), wie = n => Q.zeig(n, q.e), einheit = q.e === 'Jahr' ? '' : ' ' + q.e; g.hud(true, sum, 'rechts'); const k = karte(g, `Frage ${r + 1} von ${N}`, q.f); k.I.textContent = q.e === 'Jahr' ? 'Tippt eine Jahreszahl ein.' : /meter|gramm|tonne|kalorien|minuten|stunde|sekunden|grad/i.test(q.e) ? `Tippt eure Zahl ein. Einheit: ${q.e}` : 'Tippt eure Zahl ein.'; g.sound.play('gut');
       const T = await tippen(g, { titel: q.f, text: q.e, zeit: 40, seite: 'zahl' }), X = Object.fromEntries(Object.entries(T).map(([i, t]) => [i, Q.lies(t)])), L = Q.wertung(q.a, X);
