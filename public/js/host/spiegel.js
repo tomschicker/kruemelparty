@@ -9,7 +9,7 @@ export function mitschrift(c) {
 const r3 = v => Math.round(v * 1000) / 1000;
 // ---------- Sender ----------
 export class Sender {
-  constructor(stage) { this.st = stage; this.ziele = new Map(); this.nr = 0; this.ev = []; this.neu(); const S = this, w = n => { const f = stage[n].bind(stage); stage[n] = (...a) => { S.ev.push([n, ...a]); S.stumm = true; try { return f(...a); } finally { S.stumm = false; } }; }; for (const n of ['puff', 'konfetti', 'text']) w(n); const add = stage.add.bind(stage); stage.add = (o, l, f) => { if (S.stumm) o.userData.fx = true; return add(o, l, f); }; }
+  constructor(stage) { this.st = stage; this.ziele = new Map(); this.nr = 0; this.ev = []; this.neu(); const S = this, w = n => { const f = stage[n].bind(stage); stage[n] = (...a) => { S.ev.push([n, ...a]); S.stumm = true; try { return f(...a); } finally { S.stumm = false; } }; }; for (const n of ['puff', 'konfetti', 'text']) w(n); const leeren = stage.clear.bind(stage); stage.clear = () => { leeren(); for (const z of S.ziele.values()) { z.voll = true; z.seit = -1e9; } }; const add = stage.add.bind(stage); stage.add = (o, l, f) => { if (S.stumm) o.userData.fx = true; return add(o, l, f); }; }
   neu() { this.k = new Map(); this.g = new Map(); this.m = new Map(); this.c = new Map(); this.tags = new Map(); this.dom = {}; this.cam = ''; this.zn = 1; }
   geo(o) { // Bauplan einer Form
     const g = o.geometry; let i = this.g.get(g); if (i) return i; i = this.zn++; this.g.set(g, i); let p = g.userData.baelle ? 'maus' : { ...g.parameters }; if (p.shapes) p = { form: [].concat(g.parameters.shapes)[0].toJSON(), tiefe: g.parameters.options?.depth || 0, o: g.parameters.options, n: g.parameters.curveSegments }; this.aus.g.push([i, g.type, p, g.userData.uv || 0]); return i;
@@ -32,7 +32,7 @@ export class Sender {
     const tg = []; for (const [k, t] of st.tags) { const w = [k, t.text, t.el.style.getPropertyValue('--c'), t.el.className, t.hide ? 1 : 0, Math.round(t.p.x * 100) / 100, Math.round(t.p.y * 100) / 100, Math.round(t.p.z * 100) / 100], s = w.join('|'); if (this.tags.get(k) !== s) { this.tags.set(k, s); tg.push(w); } } for (const k of [...this.tags.keys()]) if (!st.tags.has(k)) { this.tags.delete(k); tg.push([k]); } if (tg.length) out.tg = tg;
     const D = {}; for (const id of ['hud', 'ui', 'gross', 'pause']) { const e = document.getElementById(id), s = e ? (e.hidden ? '-' : '+') + e.className + '|' + e.innerHTML : ''; if (this.dom[id] !== s) { this.dom[id] = s; D[id] = e ? [e.hidden ? 1 : 0, e.className, e.innerHTML] : 0; } } if (Object.keys(D).length) out.dom = D;
     const C = {}, L = new Set(); for (const o of this.k.keys()) if (o.material?.map?.image?.kpId) L.add(o.material.map.image); for (const c of document.querySelectorAll('#ui canvas[data-cid]')) L.add(c); for (const c of L) { const n = this.c.get(c.kpId) || 0; if (c.kpOps.length > n || !this.c.has(c.kpId)) { C[c.kpId] = [c.width, c.height, n, c.kpOps.slice(n)]; this.c.set(c.kpId, c.kpOps.length); } } if (Object.keys(C).length) out.c = C;
-    if (this.ev.length) { if (!ganz) out.ev = this.ev; this.ev = []; } return out;
+    if (this.ev.length) { out.ev = this.ev; this.ev = []; } return out;
   }
   // Alle 50 ms: an wen mitkommt, der bekommt die Änderungen; wer hängt oder neu ist, bekommt das ganze Bild
   tick(jetzt, senden) {

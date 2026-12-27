@@ -8,7 +8,8 @@ export function angleichen(alt, neu) { const A = [...alt.childNodes]; neu.forEac
 const TUN = new Set(['fillRect', 'strokeRect', 'clearRect', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'ellipse', 'rect', 'fill', 'stroke', 'clip', 'save', 'restore', 'translate', 'rotate', 'scale', 'setLineDash', 'quadraticCurveTo', 'bezierCurveTo', 'fillText', 'strokeText', 'setTransform', 'roundRect']), WERT = new Set(['fillStyle', 'strokeStyle', 'lineWidth', 'lineCap', 'lineJoin', 'globalAlpha', 'font', 'textAlign', 'textBaseline']);
 export class Empfang {
   constructor(stage, ton) { this.st = stage; this.ton = ton; this.c = new Map(); this.leer(); this.teile = []; }
-  leer() { this.st.clear(); this.k = new Map(); this.g = new Map(); this.m = new Map(); this.lauf = new Set(); this.nr = 0; }
+  // Neues Spiel: alles Alte aus dem Grafikspeicher nehmen
+  leer() { this.st.clear(); for (const g of this.g?.values() || []) g.dispose(); for (const m of this.m?.values() || []) { m.map?.dispose(); m.dispose(); } for (const c of this.c.values()) c.kpT = null; this.k = new Map(); this.g = new Map(); this.m = new Map(); this.lauf = new Set(); this.nr = 0; }
   nimm(d) { if (d.zn > 1) { if (!d.zi) this.teile = []; this.teile[d.zi] = d.z; if (d.zi < d.zn - 1) return null; const s = this.teile.join(''); this.teile = []; try { return this.bild(JSON.parse(s)); } catch { return -1; } } try { return this.bild(JSON.parse(d.z)); } catch (e) { console.warn(e); return -1; } }
   geo([i, t, p, uv]) {
     let g; const P = Object.values(p); if (p === 'maus') g = mausNetz(); else if (p.form) { const s = new T.Shape().fromJSON(p.form); g = p.tiefe ? new T.ExtrudeGeometry(s, p.o) : new T.ShapeGeometry(s, p.n); } else if (/^(Sphere|Cylinder|Cone|Box|Torus|Ring|Circle|Plane)Geometry$/.test(t)) g = new T[t](...P); else g = new T.BufferGeometry();
