@@ -9,7 +9,7 @@ let rundbox = null; function wuerfel() { const G = new T.Group(), D = mat('#e532
 
 // Ganze Welt oder nah an einer Figur
 const ALLES = [-20, 20, -13.4, 14.6, 3.6], NAH = (x, z, w = 7.6) => { const X = Math.max(-14.6, Math.min(14.6, x)), Z = Math.max(-8.4, Math.min(9, z)); return [X - w, X + w, Z - w * .56, Z + w * .56, 4]; };
-const kreis = (() => { const s = new T.Shape(); s.absarc(0, 0, 1, 0, 6.2832); return s; })();
+const kreis = (() => { const s = new T.Shape(); s.absarc(0, 0, 1, 0, Math.PI * 2); return s; })();
 function goldtorte() { const t = torte(8), G = mat('#ffc21a', { roughness: .28, metalness: .25 }), H = mat('#ffe27a', { roughness: .3 }); let i = 0; t.traverse(o => { if (o.isMesh) o.material = i++ % 3 ? G : H; }); const K = new T.Group(); K.add(t); part(K, cyl(), mat('#ffffff', { roughness: .3 }), 0, .04, 0, 1.15, .09, 1.15); return K; }
 function aufbauen(g, b) {
   const st = g.stage, flach = !!st.r.flach, w = st.world, F = {}, L = B.LAGE, boden = flach ? () => .1 : hoehe, hoch = flach ? () => .12 : i => feldHoehe(i) + .1; st.clear(); let gold;
