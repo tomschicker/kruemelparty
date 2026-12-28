@@ -1,4 +1,4 @@
-import * as L from '../logic/maeuse.js'; import { rng } from '../logic/util.js'; import { T, mat, ball, cyl, part, tisch, kaese } from './stage.js'; import { figur, beleben } from './figur.js'; import { ring } from './buehne.js';
+import * as L from '../logic/maeuse.js'; import { rng } from '../logic/util.js'; import { T, mat, ball, cyl, part, tisch, kaese } from './stage.js'; import { figur, beleben } from './figur.js'; import { ring } from './buehne.js'; import { abschnitt } from './wuerze.js';
 // Eine Maus als ein einziges Netz: zwanzig Stück bleiben so auch für ältere iPads leicht
 let netz; const stoff = new T.MeshStandardMaterial({ vertexColors: true, roughness: .65 });
 export function mausNetz() {
@@ -10,8 +10,8 @@ export function setup(g) { const st = g.stage; tisch(st, L.W, L.H); st.frame([-1
 export async function play(g) {
   const st = g.stage, ids = g.players.map(p => p.id), sum = Object.fromEntries(ids.map(i => [i, 0])), N = g.kurz ? 1 : 2; g.sound.music('denk');
   for (let r = 0; r < N; r++) {
-    const s = L.create(ids, rng(Math.random() * 1e9)), G = mausNetz(), M = s.ms.map(m => { const o = new T.Mesh(G, stoff); o.castShadow = true; o.position.set(m.x, 0, m.z); o.rotation.y = m.dir; st.world.add(o); return o; }), F = {}; let t = 0; for (const p of g.players) { const f = F[p.id] = figur(p.animal, p.color); f.add(ring(p.color, .8)); f.visible = false; st.world.add(f); }
-    g.hud(true, {}); g.info(`Runde ${r + 1} von ${N}: Wer ist wer?`); g.padAll({ s: 'stick', title: 'Finde deine Maus!', note: 'Besuche heimlich alle vier Käseteller', btn: 'Enttarnen', cd: 4 });
+    const V0 = await abschnitt(g, r, () => {}, `Runde ${r + 1}`), s = L.create(ids, rng(Math.random() * 1e9), undefined, V0), G = mausNetz(), M = s.ms.map(m => { const o = new T.Mesh(G, stoff); o.castShadow = true; o.position.set(m.x, 0, m.z); o.rotation.y = m.dir; st.world.add(o); return o; }), F = {}; let t = 0; for (const p of g.players) { const f = F[p.id] = figur(p.animal, p.color); f.add(ring(p.color, .8)); f.visible = false; st.world.add(f); }
+    g.hud(true, {}); g.info(`Runde ${r + 1} von ${N}: ${V0.id === 'normal' ? 'Wer ist wer?' : V0.name}`); g.padAll({ s: 'stick', title: 'Finde deine Maus!', note: 'Besuche heimlich alle vier Käseteller', btn: 'Enttarnen', cd: V0.cd || 4 });
     const draw = dt => { t += dt; for (const f of Object.values(F)) f.visible = false; for (const p of g.players) st.tag(p.id, p.name, p.color).hide = true; s.ms.forEach((m, i) => { const o = M[i], v = Math.hypot(m.vx, m.vz), k = 1 - Math.exp(-28 * dt); o.position.x += (m.x - o.position.x) * k; o.position.z += (m.z - o.position.z) * k; o.position.y = Math.abs(Math.sin(t * 11 + i)) * .1 * Math.min(1, v); let d = m.dir - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * Math.min(1, dt * 12); o.visible = !m.zeig; if (m.zeig) { const f = F[m.farbe]; f.visible = true; f.position.copy(o.position); f.rotation.y = o.rotation.y; beleben(f, dt, v); const q = st.tags.get(m.farbe); q.hide = false; q.p.set(o.position.x, 2.4, o.position.z); } }); };
     draw(.016); await g.count(draw);
     await g.sim((inp, dt) => {

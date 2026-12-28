@@ -6,7 +6,7 @@ export function kuchen(g, x, z) { const G = new T.Group(); part(G, cyl(), mat('#
 // Figur weich zu ihrer Regelposition führen
 export function folge(f, e, dt, y = 0) { const k = 1 - Math.exp(-28 * dt), ox = f.position.x, oz = f.position.z; if (hyp(e.x - ox, e.z - oz) > 4) f.position.set(e.x, y, e.z); else { f.position.x += (e.x - ox) * k; f.position.z += (e.z - oz) * k; f.position.y = y; } let d = e.dir - f.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); f.rotation.y += d * Math.min(1, dt * 14); beleben(f, dt, hyp(e.vx, e.vz)); }
 export function ring(c, r = .75) { const m = new T.Mesh(new T.RingGeometry(r * .78, r, 36), new T.MeshBasicMaterial({ color: c })); m.rotation.x = -Math.PI / 2; m.position.y = .03; m.userData.own = true; return m; }
-export function puppe(g, p, s = .85, animal = p.animal) { const f = figur(animal, p.color); f.scale.setScalar(s); g.stage.world.add(f); f.add(ring(p.color, .8)); g.stage.tag(p.id, p.name, p.color, p.bot); return f; }
+export function puppe(g, p, s = .85, animal = p.animal) { const f = figur(animal, p.color); s *= g.sonder?.gross || 1; f.scale.setScalar(s); g.stage.world.add(f); f.add(ring(p.color, .8)); g.stage.tag(p.id, p.name, p.color, p.bot); return f; }
 export const kopf = (g, id, f, y) => g.stage.tags.get(id).p.set(f.position.x, f.position.y + y, f.position.z);
 // Alle in einer Reihe auf Zuckerwürfeltürmen
 export function reihe(g, list, y0 = 0) {
