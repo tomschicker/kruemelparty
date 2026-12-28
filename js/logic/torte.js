@@ -30,7 +30,8 @@ export function step(s, inp, dt) {
   }
   for (const c of s.L.save) if (hyp(c.x - s.x, c.z - s.z) < 1.5 && (s.saved.x !== c.x || s.saved.z !== c.z) && s.L.save.indexOf(c) > (s.si ?? -1)) { s.si = s.L.save.indexOf(c); s.saved = c; s.ev.push({ k: 'saved', x: c.x, z: c.z }); }
   for (const c of s.kirschen) if (!c.got && hyp(c.x - s.x, c.z - s.z) < 1.15) { c.got = true; s.ev.push({ k: 'kirsche', x: c.x, z: c.z }); }
-  for (const c of s.L.holes) if (hyp(c.x - s.x, c.z - s.z) < c.r * .85) { s.slices = Math.max(0, s.slices - 1); s.down = 1.1; s.hole = c; s.ev.push({ k: 'loch', x: c.x, z: c.z }); return s.t <= 0; }
+  if (s.stueck && hyp(s.stueck.x - s.x, s.stueck.z - s.z) < 1.2) { s.ev.push({ k: 'stueck', ...s.stueck }); s.stueck = null; s.slices = Math.min(SLICES, s.slices + 1); } // ein verlorenes Stück liegt noch irgendwo
+  for (const c of s.L.holes) if (hyp(c.x - s.x, c.z - s.z) < c.r * .85) { s.slices = Math.max(0, s.slices - 1); s.stueck = { ...s.L.kirschen[(s.nst = (s.nst || 0) + 1) % s.L.kirschen.length] }; s.down = 1.1; s.hole = c; s.ev.push({ k: 'loch', x: c.x, z: c.z }); return s.t <= 0; }
   if (hyp(s.L.goal.x - s.x, s.L.goal.z - s.z) < 1.05 && hyp(s.vx, s.vz) < 5) { s.done = 1; s.ev.push({ k: 'ziel' }); return true; }
   return s.t <= 0;
 }

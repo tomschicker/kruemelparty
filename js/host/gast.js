@@ -17,7 +17,7 @@ function vomSpiel(d) {
   if (d.z !== undefined) { const n = E.nimm(d); if (n === -1) { if (performance.now() - letzte > 1500) { letzte = performance.now(); send({ a: 'bild', v: 1 }); } } else if (n && n - ackN >= 6 || n < ackN) { ackN = n; send({ a: 'zq', n }); } return; }
   if (d.ver && d.ver !== VERSION && store.get('neu', sessionStorage) !== d.ver) { store.set('neu', d.ver, sessionStorage); location.replace(`?gast&v=${encodeURIComponent(d.ver)}#${code}`); return; }
   if (d.bild === false) { zumHandy(); return; }
-  if (d.s) { const neu = !cur || cur.n !== d.n || cur.s !== d.s; cur = d; halt = d.halt; if (d.s === 'ready' && neu) { ok.disabled = false; ok.textContent = d.btn || 'Bereit!'; mehr.replaceChildren(...(d.extra || []).map(([w, t]) => knopf('x-' + w, t, () => send({ a: 'opt', n: cur.n, w })))); for (const b of mehr.children) b.className = 'kn hell'; } }
+  if (d.s) { E.rolle(d.wache); const neu = !cur || cur.n !== d.n || cur.s !== d.s; cur = d; halt = d.halt; if (d.s === 'ready' && neu) { ok.disabled = false; ok.textContent = d.btn || 'Bereit!'; mehr.replaceChildren(...(d.extra || []).map(([w, t]) => knopf('x-' + w, t, () => send({ a: 'opt', n: cur.n, w })))); for (const b of mehr.children) b.className = 'kn hell'; } }
   lokal.an({ ...d, halt: false, pause: false, p: undefined }); if (d.s) zeig();
 }
 // Pause darf, wer das Spiel leitet; der Knopf sitzt an derselben Stelle wie am Hauptgerät
