@@ -4,7 +4,7 @@ export const R0 = 7.4, MIN = 2.6, EVERY = 8, WARN = 2, R = .72;
 
 export function create(players, rnd, V = PLATTEN[0]) {
   const n = players.length;
-  return { t: 0, V, kx: 0, kz: 0, hw: 0, R: R0, next: EVERY, rnd, ev: [], cubes: [], nid: 1, order: [], ents: players.map((p, i) => ({ id: p.id, bot: p.bot, a: i / n * TAU, x: Math.sin(i / n * TAU) * 4.6, z: Math.cos(i / n * TAU) * 4.6, vx: 0, vz: 0, dir: i / n * TAU + Math.PI, cd: .5, dash: 0, out: false, fall: 0, hits: 0, last: null, lastT: 0, kos: 0, wob: s0(i) })) };
+  return { t: 0, muffin: null, mz: 5, V, kx: 0, kz: 0, hw: 0, R: R0, next: EVERY, rnd, ev: [], cubes: [], nid: 1, order: [], ents: players.map((p, i) => ({ id: p.id, bot: p.bot, a: i / n * TAU, x: Math.sin(i / n * TAU) * 4.6, z: Math.cos(i / n * TAU) * 4.6, vx: 0, vz: 0, dir: i / n * TAU + Math.PI, cd: .5, dash: 0, out: false, fall: 0, hits: 0, last: null, lastT: 0, kos: 0, wob: s0(i) })) };
 }
 const s0 = i => i * 1.7;
 export function step(s, inp, dt) {
@@ -12,6 +12,8 @@ export function step(s, inp, dt) {
   s.warn = s.R > MIN && s.next - s.t < WARN;
   if (s.t >= s.next) { if (s.R > MIN) { s.R = Math.max(MIN, s.R - 1.2); s.next += EVERY; s.ev.push({ k: 'bruch', R: s.R }); } else s.R = Math.max(.6, s.R - dt * .25); }
   if (s.V.id === 'kipp') { const q = Math.min(1, s.t / 12) * 5.2; s.kx = Math.sin(s.t * .62) * q; s.kz = Math.cos(s.t * .47) * q * .9; } if (s.V.id === 'kreisel') s.hw += dt * (.55 + Math.min(1.1, s.t * .022)) * (Math.floor(s.t / 11) % 2 ? -1 : 1);
+  if (!s.muffin && (s.mz -= dt) <= 0) { const a = s.rnd() * TAU, r = s.V.id === 'loch' ? 2.4 + s.rnd() * Math.max(0, s.R - 3.4) : s.rnd() * (s.R - 1.4); s.muffin = { x: Math.sin(a) * r, z: Math.cos(a) * r }; s.ev.push({ k: 'muffin', ...s.muffin }); }
+  for (const e of s.ents) if (!e.out) { e.schwer = Math.max(0, (e.schwer || 0) - dt); if (s.muffin && hyp(e.x - s.muffin.x, e.z - s.muffin.z) < R + .7) { s.muffin = null; s.mz = 9; e.schwer = 6; ev('mampf', e); } } if (s.muffin && hyp(s.muffin.x, s.muffin.z) > s.R - .3) s.muffin = null;
   for (const e of s.ents) {
     const i = e.bot || !inp[e.id] ? bot(s, e, dt) : inp[e.id], [x, y] = stick(i); e.cd = Math.max(0, e.cd - dt); e.dash = Math.max(0, e.dash - dt);
     if (e.out) { // draußen: am Rand entlang laufen und Zucker werfen
@@ -30,7 +32,7 @@ export function step(s, inp, dt) {
     const p = on[a], q = on[b], dx = q.x - p.x, dz = q.z - p.z, d = hyp(dx, dz) || .001; if (d >= R * 2) continue;
     const nx = dx / d, nz = dz / d, o = (R * 2 - d) / 2; p.x -= nx * o; p.z -= nz * o; q.x += nx * o; q.z += nz * o;
     const v = (p.vx - q.vx) * nx + (p.vz - q.vz) * nz; if (v <= 0) continue;
-    const kq = p.dash && !q.dash ? 1.45 : 1, kp = q.dash && !p.dash ? 1.45 : 1; // Rempler zählen doppelt schwer
+    const mp = p.schwer ? 1 : 0, mq = q.schwer ? 1 : 0, kq = (p.dash && !q.dash ? 1.45 : 1) * (mp > mq ? 1.6 : mq > mp ? .35 : 1), kp = (q.dash && !p.dash ? 1.45 : 1) * (mq > mp ? 1.6 : mp > mq ? .35 : 1); if (p.dash && q.dash && v > 6) ev('krach', p, { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 }); // Rempler zählen doppelt schwer
     p.vx -= nx * v * kp * .95; p.vz -= nz * v * kp * .95; q.vx += nx * v * kq * .95; q.vz += nz * v * kq * .95;
     if (v > 3) { ev('bums', p, { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, v }); if (p.dash) { p.hits++; mark(q, p, s); } if (q.dash) { q.hits++; mark(p, q, s); } }
   }
@@ -55,6 +57,7 @@ export function bot(s, e, dt) {
   if (edge > .62) { const w = (edge - .62) * 7; x -= e.x / (d || 1) * w; y -= e.z / (d || 1) * w; }
   if (s.V.id === 'loch' && d < 3) { x += e.x / (d || 1) * (3 - d) * 1.6; y += e.z / (d || 1) * (3 - d) * 1.6; } if (s.V.id === 'kipp') { x -= s.kx * .11; y -= s.kz * .11; } if (s.V.id === 'kreisel') { const q = e.x * Math.cos(s.hw) - e.z * Math.sin(s.hw); if (Math.abs(q) < 2.1) { const v = Math.sign(q) || 1; x += Math.cos(s.hw) * v * .9; y -= Math.sin(s.hw) * v * .9; } }
   const out = best ? (best.x * x + best.z * y) / (hyp(best.x, best.z) || 1) : 0;
+  if (s.muffin && edge < .8) { const mx = s.muffin.x - e.x, mz = s.muffin.z - e.z, md = hyp(mx, mz) || 1; if (md < 5) { x = x * .3 + mx / md; y = y * .3 + mz / md; } }
   if (best && !e.cd && bd < 2.7 && edge < .75 && out > -.2 && s.rnd() < 2.2 * dt) press = true;
   x += Math.sin(s.t * 1.3 + e.wob) * .35; y += Math.cos(s.t * 1.1 + e.wob) * .35; const l = Math.max(1, hyp(x, y)); return { x: x / l * .85, y: y / l * .85, press };
 }

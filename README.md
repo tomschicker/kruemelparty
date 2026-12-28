@@ -24,6 +24,8 @@ Mit * ab drei Personen, die anderen ab zwei. Ein Partyabend lost vier oder sechs
 ## Jedes Mal anders, und jeder kann gewinnen
 Bewegungsspiele ziehen vor jeder Partie einen Schauplatz, eine Variante und oft eine Sonderregel (zum Beispiel Glatteis, Sturm, Wundertüten). Auch die ruhigen Spiele wechseln: „Blinder Keks“ beim Poker, „Ohne Worte“ beim Krümeldieb, „Bloß nicht gleich!“ bei den Gedanken. Nichts wiederholt sich, bevor alles andere dran war.
 
+**Bankraub der Mäuse:** Die Wache sieht Mäuse nur in ihrem Lichtkegel. Die Diebe sehen alles auf dem eigenen Gerät; Handys, die nur Controller sind, bekommen eine kleine Karte.
+
 **Rückenwind:** Wer seltener gewinnt, bekommt etwas Tempo und Bonuspunkte, die im Ergebnis offen dabeistehen. Abschalten geht auf der Startseite. Mit dem Plus neben einem Namen bekommt jemand dauerhaft Extra-Hilfe, etwa kleinere Kinder.
 
 ## Am Fernseher

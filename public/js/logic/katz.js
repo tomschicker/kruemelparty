@@ -6,7 +6,7 @@ export const ZIEL = { 1: 3, 2: 7, 3: 13, 4: 20 };
 const SMALL = 10, BIG = 2, FREE = .8, MAXCUP = 12;
 
 export function create(players, cat, rnd, time = TIME) {
-  const s = { t: time, time, rnd, ev: [], items: [], ents: [], nid: 1 };
+  const s = { wolle: null, wz: 11, gold: 15, t: time, time, rnd, ev: [], items: [], ents: [], nid: 1 };
   let m = 0; const mice = players.length - 1;
   for (const p of players) {
     const isCat = p.id === cat, z = isCat ? 0 : (m++ - (mice - 1) / 2) * 1.5;
@@ -37,8 +37,8 @@ export function step(s, inp, dt) {
     }
     if (e.cat) {
       e.gloat = Math.max(0, (e.gloat || 0) - dt);
-      if (i.press && !e.cd && !e.gloat) { e.cd = 1.9; e.dash = .32; e.slide = .95; const a = x || y ? Math.atan2(x, y) : e.dir; e.dir = a; e.vx = Math.sin(a) * 15; e.vz = Math.cos(a) * 15; ev('sprung', e); }
-      if (e.dash) { e.x += e.vx * dt; e.z += e.vz * dt; } else drive(e, x, y, e.gloat ? 0 : 5.7, e.slide ? 1.3 : 3.4, dt);
+      if (i.press && !e.cd && !e.gloat && !e.spiel) { e.cd = 1.9; e.dash = .32; e.slide = .95; const a = x || y ? Math.atan2(x, y) : e.dir; e.dir = a; e.vx = Math.sin(a) * 15; e.vz = Math.cos(a) * 15; ev('sprung', e); }
+      if (e.dash) { e.x += e.vx * dt; e.z += e.vz * dt; } else drive(e, x, y, e.gloat || e.spiel ? 0 : 5.7, e.slide ? 1.3 : 3.4, dt);
       pushOut(e, HOLE, HOLE.r + 1.5);
     } else {
       const c = e.hold && s.items.find(o => o.n === e.hold);
@@ -49,6 +49,9 @@ export function step(s, inp, dt) {
     if (!e.hold) for (const p of PROPS) pushOut(e, p, p.r + e.r);
     const ox = e.x, oz = e.z; e.x = clamp(e.x, -W / 2 + e.r, W / 2 - e.r); e.z = clamp(e.z, -H / 2 + e.r, H / 2 - e.r); if (ox !== e.x) e.vx = 0; if (oz !== e.z) e.vz = 0;
   }
+  // Wollknäuel lenkt die Katze ab, der Goldkeks zählt drei und liegt nur kurz da
+  if (!s.wolle && (s.wz -= dt) <= 0) { let x, z, n = 0; do { x = -5 + s.rnd() * 12; z = (s.rnd() - .5) * 11; } while (!open(x, z, .8) && ++n < 30); s.wolle = { x, z }; s.ev.push({ k: 'wolle', x, z }); } if (s.wolle) { const e = s.ents.find(e => !e.cat && !e.cup && hyp(e.x - s.wolle.x, e.z - s.wolle.z) < 1.1); if (e) { s.wolle = null; s.wz = 13; cat.spiel = 2.4; cat.dash = 0; ev('spiel', e); } } cat.spiel = Math.max(0, (cat.spiel || 0) - dt);
+  if ((s.gold -= dt) <= 0) { s.gold = 17; spawn(s, 'keks'); const o = s.items.at(-1); o.gold = 9; o.x = 6 + s.rnd() * 3.5; o.z = (s.rnd() - .5) * 8; s.ev.push({ k: 'goldkeks', x: o.x, z: o.z }); } for (const o of s.items) if (o.gold && o.by === null && (o.gold -= dt) <= 0) o.weg = true; if (s.items.some(o => o.weg)) s.items = s.items.filter(o => !o.weg);
   // Großer Käse: allein kriecht er, zu zweit rollt er
   for (const c of s.items) if (c.k === 'kaese') {
     const g = s.ents.filter(e => e.hold === c.n); c.team = g.length; if (!g.length) continue;
@@ -65,13 +68,13 @@ export function step(s, inp, dt) {
       break;
     }
     const c = s.items.find(o => o.n === e.carry); if (c) { c.x = e.x; c.z = e.z; }
-    if (hyp(e.x - HOLE.x, e.z - HOLE.z) < HOLE.r && c) { s.items.splice(s.items.indexOf(c), 1); e.carry = 0; e.score++; e.got++; ev('punkt', e, { n: 1 }); spawn(s, 'keks'); }
+    if (hyp(e.x - HOLE.x, e.z - HOLE.z) < HOLE.r && c) { s.items.splice(s.items.indexOf(c), 1); const w = c.gold ? 3 : 1; e.carry = 0; e.score += w; e.got++; ev('punkt', e, { n: w }); if (!c.gold) spawn(s, 'keks'); }
   }
   for (const c of s.items.filter(o => o.k === 'kaese')) if (hyp(c.x - HOLE.x, c.z - HOLE.z) < HOLE.r + .9) {
     for (const e of s.ents) if (e.hold === c.n) { e.hold = 0; e.score += 3; e.got += 3; ev('punkt', e, { n: 3 }); }
     s.items.splice(s.items.indexOf(c), 1); spawn(s, 'kaese');
   }
-  for (const e of s.ents) if (!e.cat && !e.cup && !e.safe && hyp(e.x - HOLE.x, e.z - HOLE.z) > HOLE.r && hyp(e.x - cat.x, e.z - cat.z) < e.r + cat.r + (cat.dash ? .35 : 0)) {
+  for (const e of s.ents) if (!e.cat && !e.cup && !e.safe && !cat.spiel && hyp(e.x - HOLE.x, e.z - HOLE.z) > HOLE.r && hyp(e.x - cat.x, e.z - cat.z) < e.r + cat.r + (cat.dash ? .35 : 0)) {
     const c = s.items.find(o => o.n === e.carry); if (c) c.by = null; e.carry = e.hold = 0; e.cup = MAXCUP; e.help = 0; e.caught++; cat.score++; cat.got++; cat.gloat = 1.5; cat.dash = 0; cat.vx *= .2; cat.vz *= .2; ev('fang', e, { by: cat.id });
   }
   return s.t <= 0;
@@ -88,7 +91,7 @@ export function bot(s, e, dt) {
   if (e.cup) return NONE;
   const dc = toward(e, cat), fear = e.safe ? 1.5 : 3.6, stuck = s.ents.find(o => o.cup && o !== e && hyp(o.x - cat.x, o.z - cat.z) > 4 && hyp(o.x - e.x, o.z - e.z) < 8);
   let goal; const big = s.items.find(o => o.n === e.hold);
-  if (e.carry || big) goal = HOLE; else if (stuck) goal = stuck; else {
+  if (e.carry || big) goal = HOLE; else if (s.wolle && hyp(s.wolle.x - e.x, s.wolle.z - e.z) < 5) goal = s.wolle; else if (stuck) goal = stuck; else {
     const help = s.items.find(o => o.k === 'kaese' && o.team === 1); goal = help && hyp(help.x - e.x, help.z - e.z) < 12 ? help : null;
     if (!goal) { let b = 1e9; for (const o of s.items) if (o.k === 'keks' && o.by === null) { const d = hyp(o.x - e.x, o.z - e.z) - .7 * hyp(o.x - cat.x, o.z - cat.z) + (o.n * 7 + e.id * 13) % 5; if (d < b) { b = d; goal = o; } } }
   }
