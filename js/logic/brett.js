@@ -80,7 +80,7 @@ export function denkt(b, id, was, o) {
 
 // ---------- Minispiele ----------
 // Vier Aufstellungen; "still" spielen nur Menschen
-export const ART = { wild: ['schlacht', 'kartoffel', 'kissen', 'dunkel', 'kante', 'klecks', 'hockey', 'lauf', 'kiste', 'golf'], still: ['finger', 'menue', 'schaetz', 'gedanke', 'auktion', 'wer', 'flunker', 'maeuse', 'musik', 'quatsch', 'panto'], team: ['fuss', 'voelker', 'fahne', 'kostuem'], einer: ['katz', 'riese', 'orangen', 'bank'], zusammen: ['torte', 'kueche'] };
+export const ART = { wild: ['kegel', 'korb', 'ski', 'eis', 'surf', 'tanz', 'stuhl', 'angel', 'matte', 'schlacht', 'kartoffel', 'kissen', 'dunkel', 'kante', 'klecks', 'hockey', 'lauf', 'kiste', 'golf'], still: ['finger', 'menue', 'schaetz', 'gedanke', 'auktion', 'wer', 'flunker', 'maeuse', 'musik', 'quatsch', 'panto'], team: ['fuss', 'voelker', 'fahne', 'kostuem', 'tennis', 'tau'], einer: ['katz', 'riese', 'orangen', 'bank'], zusammen: ['torte', 'kueche', 'bombe'] };
 export const AUFSTELLUNG = { wild: 'Alle gegen alle', still: 'Alle gegen alle', team: 'Rot gegen Blau', einer: 'Einer gegen alle', zusammen: 'Alle zusammen' };
 // Jede Runde eine andere Aufstellung; ein Spiel kommt erst wieder, wenn die anderen seiner Art dran waren
 export function naechstes(b, menschen, min, rnd) {
