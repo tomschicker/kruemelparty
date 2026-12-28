@@ -6,12 +6,16 @@ Familien-Partyspiel für 2 bis 5 Personen. Das iPad ist der Bildschirm, jedes Ha
 
 **Kein Handy zur Hand?** „Am iPad mitspielen“ auf der Startseite legt die Steuerung direkt auf das Spielfeld, für eine Person, allein gegen den Computer oder zusammen mit Handys.
 
-## Modi (35)
+## Modi (47)
 **Tortenreise:** das große Brettspiel mit allen Minispielen, auf zwei Inseln: Süßland und Geisterschloss
 
-**Einzeln:** Tortenschlacht, Heiße Kartoffel, Kissenburg, Schatzsuche im Dunkeln, Zuckerhockey, Tischkante, Hindernislauf, Seifenkisten, Minigolf, Kleckerei, Unter Mäusen, Finger weg!
+**Krümel-Olympiade:** fünf Sportspiele hintereinander, mit Eröffnung, Medaillenspiegel und Siegerehrung
 
-**Teams:** Tischfußball, Völkerball, Fahnenklau, Zu zweit im Kostüm, Bankraub der Mäuse, Katz und Mäuse, Riesenalarm, Orangenlawine, Tortentransport, Chaosküche, Pantomime*
+**Sport:** Tortenboden-Tennis, Keks-Kegeln, Donut-Basketball, Skispringen, Eisstockschießen, Tauziehen, Wellenreiten, Tischfußball, Zuckerhockey, Minigolf, Seifenkisten, Völkerball
+
+**Party:** Stopptanz, Reise nach Jerusalem, Angelteich, Tanzmatte, Tortenschlacht, Heiße Kartoffel, Kissenburg, Schatzsuche im Dunkeln, Tischkante, Hindernislauf, Kleckerei, Finger weg!
+
+**Teams:** Bombenentschärfer, Fahnenklau, Zu zweit im Kostüm, Bankraub der Mäuse, Katz und Mäuse, Riesenalarm, Orangenlawine, Tortentransport, Chaosküche, Pantomime*, Unter Mäusen
 
 **Köpfchen:** Schätzmeister, Musik-Raten, Wahr oder Quatsch, Gleicher Gedanke, Flunkerrunde*, Wer von uns?*, Krakelei, Stille Post*, Krümeldieb*, Kekspoker, Tortenauktion, Merkmenü
 
