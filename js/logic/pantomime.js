@@ -1,0 +1,7 @@
+// Pantomime: Begriffe in drei Stufen. Ein Begriff bringt so viele Punkte wie seine Stufe
+export const BEGRIFFE = [
+  ['Hund', 'Katze', 'Affe', 'Frosch', 'Elefant', 'Schlange', 'Vogel', 'Pferd', 'Fisch', 'Hase', 'Schlafen', 'Zähne putzen', 'Schwimmen', 'Tanzen', 'Fußball', 'Fahrrad fahren', 'Telefonieren', 'Eis essen', 'Weinen', 'Lachen', 'Klatschen', 'Gitarre', 'Trommel', 'Auto fahren', 'Boxen', 'Niesen', 'Duschen', 'Kochen', 'Malen', 'Lesen', 'Regenschirm', 'Baby', 'Roboter', 'Gespenst', 'Känguru', 'Krokodil'],
+  ['Pinguin', 'Angeln', 'Seiltänzer', 'Bügeln', 'Friseur', 'Zahnarzt', 'Pizza backen', 'Geschenk auspacken', 'Skifahren', 'Tennis', 'Kegeln', 'Zauberer', 'Dirigent', 'Schneeball werfen', 'Staubsaugen', 'Selfie machen', 'Koffer packen', 'Spinne an der Wand', 'Luftballon aufblasen', 'Achterbahn', 'Rasen mähen', 'Klettern', 'Reiten', 'Faultier', 'Cowboy', 'Nudeln essen', 'Mücke im Zimmer', 'Heißer Tee', 'Wecker klingelt', 'Aufzug', 'Computer', 'Schatz finden', 'Baum fällen', 'Bus verpassen', 'Rückwärts einparken', 'Fotograf'],
+  ['Muskelkater', 'Schlafwandeln', 'Lampenfieber', 'Fernbedienung suchen', 'Kaugummi am Schuh', 'Gegenwind', 'Zeitlupe', 'Schluckauf', 'Glatteis', 'Zitrone probieren', 'Heimlich naschen', 'Verliebt', 'Ohrwurm', 'Marionette', 'Mondspaziergang', 'Tür klemmt', 'Zu kleine Schuhe', 'Spiegel putzen', 'Schlüssel verloren', 'Hund badet nicht gern', 'Strand ist zu heiß', 'Wackelpudding', 'Museumswächter', 'Opa sucht seine Brille'],
+];
+export const PUNKTE = [1, 2, 3];
