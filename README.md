@@ -6,10 +6,14 @@ Familien-Partyspiel für 2 bis 5 Personen. Das iPad ist der Bildschirm, jedes Ha
 
 **Kein Handy zur Hand?** „Am iPad mitspielen“ auf der Startseite legt die Steuerung direkt auf das Spielfeld, für eine Person, allein gegen den Computer oder zusammen mit Handys.
 
-## Modi (24)
-**Bewegung:** Tischfußball, Zuckerhockey, Völkerball, Fahnenklau, Katz und Mäuse, Tischkante, Hindernislauf, Seifenkisten, Minigolf, Kleckerei, Unter Mäusen, Finger weg!
+## Modi (35)
+**Tortenreise:** das große Brettspiel mit allen Minispielen, auf zwei Inseln: Süßland und Geisterschloss
 
-**Köpfchen und Team:** Tortentransport, Chaosküche, Krakelei, Stille Post*, Wer von uns?*, Krümeldieb*, Flunkerrunde*, Schätzmeister, Gleicher Gedanke, Kekspoker, Tortenauktion, Merkmenü
+**Einzeln:** Tortenschlacht, Heiße Kartoffel, Kissenburg, Schatzsuche im Dunkeln, Zuckerhockey, Tischkante, Hindernislauf, Seifenkisten, Minigolf, Kleckerei, Unter Mäusen, Finger weg!
+
+**Teams:** Tischfußball, Völkerball, Fahnenklau, Zu zweit im Kostüm, Bankraub der Mäuse, Katz und Mäuse, Riesenalarm, Orangenlawine, Tortentransport, Chaosküche, Pantomime*
+
+**Köpfchen:** Schätzmeister, Musik-Raten, Wahr oder Quatsch, Gleicher Gedanke, Flunkerrunde*, Wer von uns?*, Krakelei, Stille Post*, Krümeldieb*, Kekspoker, Tortenauktion, Merkmenü
 
 Mit * ab drei Personen, die anderen ab zwei. Ein Partyabend lost vier oder sechs Modi aus.
 
