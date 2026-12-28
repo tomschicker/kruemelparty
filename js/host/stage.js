@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three.module.min.js';
-import { mat, ball, cone, cyl, part, buendeln, setSpar } from './figur.js'; import { Flach } from './flach.js'; import { store } from '../net.js'; import { mitschrift } from './spiegel.js'; import { mass } from './mass.js';
+import { mat, ball, cone, cyl, part, buendeln, setSpar } from './figur.js'; import { Flach } from './flach.js'; import { store } from '../net.js'; import { mitschrift } from './spiegel.js'; import { mass } from './mass.js'; import { kulisse } from './kulisse.js';
 export { T, mat, ball, cone, cyl, part };
 
 export class Stage {
@@ -32,6 +32,7 @@ export class Stage {
   }
   // Stimmung einer Kulisse: Himmel als Verlauf, Boden in anderer Farbe oder gar nicht (himmel). Ohne Angabe wie immer
   stimmung(o) {
+    const L = this.grundlicht ??= [this.sun.intensity, this.himmel.intensity]; this.sun.intensity = L[0] * (o?.sonne ?? 1); this.himmel.intensity = L[1] * (o?.himmelslicht ?? 1); this.sun.color.set(o?.farbe || '#fff1d6');
     if (this.r.flach || (!o && !this.stim)) return; const s = this.s; if (this.stim && s.background?.isTexture) s.background.dispose(); this.stim = o; s.fog.near = o?.himmel ? 95 : 48; s.fog.far = o?.himmel ? 210 : 88; const nb = '#ffd83c'; if (!o) { s.background = new T.Color(nb); s.fog.color.set(nb); this.grund.visible = true; this.grund.material.map = this.muster('#ffc93c', '#ffbb1f'); this.grund.material.emissive.set('#ffc93c'); return; }
     const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, o.oben); g.addColorStop(1, o.unten); x.fillStyle = g; x.fillRect(0, 0, 4, 256); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; s.background = t; s.fog.color.set(o.unten); this.grund.visible = !o.himmel; if (o.boden) { this.grund.material.map = this.muster(o.boden, o.punkte); this.grund.material.emissive.set(o.boden); }
   }
@@ -84,6 +85,7 @@ function karo(x, w, h, n, a = '#eaf6fb', b = 'rgba(92,172,204,.34)') { x.fillSty
 const rund = (w, h, r) => { const s = new T.Shape(), a = w / 2, b = h / 2; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.quadraticCurveTo(a, -b, a, -b + r); s.lineTo(a, b - r); s.quadraticCurveTo(a, b, a - r, b); s.lineTo(-a + r, b); s.quadraticCurveTo(-a, b, -a, b - r); s.lineTo(-a, -b + r); s.quadraticCurveTo(-a, -b, -a + r, -b); return s; };
 // Rechteckiger Tisch mit Karodecke; liefert die Leinwand der Decke
 export function tisch(st, w, h, { plain, px = 46 } = {}) {
+  if (st.thema && !st.r.flach) kulisse(st, 'umgebung', { thema: st.thema, w, h });
   const W = w + 1.6, H = h + 1.6, c = cv(Math.round(W * px), Math.round(H * px), (x, a, b) => { karo(x, a, b, px); if (plain) { x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(0, 0, a, b); } x.strokeStyle = '#e5324b'; x.lineWidth = px * .16; x.strokeRect(px * .42, px * .42, a - px * .84, b - px * .84); });
   const t = tex(c), g = new T.ShapeGeometry(rund(W, H, 1.1), 8), u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / W + .5, p.getY(i) / H + .5); g.userData.uv = [W, H];
   const top = st.own(new T.Mesh(g, new T.MeshStandardMaterial({ map: t, roughness: .95 }))); top.rotation.x = -Math.PI / 2; top.receiveShadow = true; st.world.add(top);
