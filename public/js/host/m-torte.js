@@ -1,7 +1,8 @@
 import * as L from '../logic/torte.js';
-import { T, mat, ball, cone, cyl, part, torte } from './stage.js'; import { puppe, kopf } from './buehne.js'; import { beleben } from './figur.js';
+import { T, mat, ball, cone, cyl, part, torte } from './stage.js'; import { puppe, kopf } from './buehne.js'; import { beleben } from './figur.js'; import { kulisse } from './kulisse.js';
 const SITZ = [[-11.7, 2.6], [11.7, 2.6], [-11.7, -2.8], [11.7, -2.8], [0, 8.1]];
 function tablett(g, i) {
+  if (!g.stage.r.flach) kulisse(g.stage, 'umgebung', { thema: 'himmel', w: 22, h: 13 });
   const st = g.stage, l = L.LEVELS[i], G = new T.Group(), wood = mat('#f3dcb4', { roughness: .8 }), R = mat('#e5324b', { roughness: .5 }), box = new T.BoxGeometry(1, 1, 1); G.userData.k = [];
   const s = new T.Shape(); s.moveTo(-L.W / 2, -L.H / 2); s.lineTo(L.W / 2, -L.H / 2); s.lineTo(L.W / 2, L.H / 2); s.lineTo(-L.W / 2, L.H / 2); s.closePath(); for (const h of l.holes) { const p = new T.Path(); p.absarc(h.x, -h.z, h.r, 0, 6.2832, true); s.holes.push(p); } const m = st.own(new T.Mesh(new T.ExtrudeGeometry(s, { depth: .4, bevelEnabled: false, curveSegments: 30 }), wood.clone())); m.rotation.x = -Math.PI / 2; m.position.y = -.4; m.receiveShadow = m.castShadow = true; G.add(m);
   for (const h of l.holes) { const t = part(G, new T.TorusGeometry(1, .07, 8, 36), mat('#2d1a3e'), h.x, .02, h.z, h.r, h.r, h.r, Math.PI / 2); t.castShadow = false; const d = part(G, cyl(), mat('#2d1a3e'), h.x, -.45, h.z, h.r * 1.02, .06, h.r * 1.02); d.castShadow = false; }

@@ -1,7 +1,8 @@
 import * as L from '../logic/kante.js'; import { rng, hyp } from '../logic/util.js';
-import { T, mat, ball, cyl, part } from './stage.js'; import { folge, puppe, kopf } from './buehne.js'; import { beleben } from './figur.js';
+import { T, mat, ball, cyl, part } from './stage.js'; import { folge, puppe, kopf } from './buehne.js'; import { beleben } from './figur.js'; import { kulisse } from './kulisse.js';
 const RAD = [7.4, 6.2, 5, 3.8, 2.6];
 function platte(st) {
+  if (!st.r.flach) kulisse(st, 'umgebung', { thema: 'himmel', w: 16, h: 15 });
   const rings = RAD.map((r, i) => { // Ringe mit Deckel, Außen- und Innenwand, damit einzelne wegbrechen können
     const q = RAD[i + 1] || 0, G = new T.Group(), M = new T.MeshStandardMaterial({ color: i % 2 ? '#eaf6fb' : '#6cc3e0', roughness: .85, side: T.DoubleSide }), add = (g, y, rx) => { const m = st.own(new T.Mesh(g, M)); m.position.y = y; m.rotation.x = rx; m.castShadow = m.receiveShadow = true; G.add(m); };
     add(q ? new T.RingGeometry(q, r - .02, 72) : new T.CircleGeometry(r - .02, 72), 0, -Math.PI / 2); add(new T.CylinderGeometry(r - .02, r - .02, .85, 72, 1, true), -.425, 0); if (q) add(new T.CylinderGeometry(q, q, .85, 72, 1, true), -.425, 0); st.world.add(G); return G; });
