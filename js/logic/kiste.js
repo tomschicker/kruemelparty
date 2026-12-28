@@ -1,5 +1,5 @@
 // Seifenkisten: Der Steuerkreis zeigt, wohin du willst. Fünf Strecken mit Schubstreifen, Schanzen, Pfützen und einer Brücke
-import { hyp, stick, clamp, toward } from './util.js';
+import { hyp, stick, clamp, toward, LAGE } from './util.js';
 export const RUNDEN = 3, BREIT = 1.95, N = 240, TIME = 90, X = 16.4, Z = 9.8;
 // pf = Pfützen, blitz = Schubstreifen, schanze = Sprung, bruecke = [von, bis] als Anteil der Runde
 export const STRECKEN = [
@@ -27,7 +27,7 @@ export function step(s, inp, dt) {
     if (e.y > .4 && best > BREIT - .35) { const [a, b] = s.L[bi], q = (BREIT - .35) / best; e.x = a + (e.x - a) * q; e.z = b + (e.z - b) * q; e.neben = false; } // Geländer
     if (i.press && !e.cd && !e.dreh) { e.cd = 4.5; e.boost = .9; s.ev.push({ k: 'boost', id: e.id, x: e.x, z: e.z }); }
     if (!e.luft && !e.dreh) { for (const b of s.blitz) if (hyp(b.x - e.x, b.z - e.z) < 1.7 && e.boost < .5) { e.boost = 1.1; s.ev.push({ k: 'blitz', id: e.id, x: e.x, z: e.z }); } for (const b of s.schanze) if (hyp(b.x - e.x, b.z - e.z) < 1.3 && hyp(e.vx, e.vz) > 4) { e.luft = .85; e.boost = Math.max(e.boost, .5); s.ev.push({ k: 'sprung', id: e.id, x: e.x, z: e.z }); } }
-    const vm = (e.neben && !e.luft ? 4.2 : 8.8) * (e.boost ? 1.55 : 1) * (e.fertig ? .5 : 1), g = 1 - Math.exp(-(e.dreh ? .8 : e.luft ? .7 : s.S.glatt ? 1.75 : 2.6) * dt); e.vx += (x * vm - e.vx) * g; e.vz += (y * vm - e.vz) * g; e.x = clamp(e.x + e.vx * dt, -X, X); e.z = clamp(e.z + e.vz * dt, -Z, Z); if (e.dreh) e.dir += dt * 14; else if (hyp(e.vx, e.vz) > .4) e.dir = Math.atan2(e.vx, e.vz);
+    const vm = (e.neben && !e.luft ? 4.2 : 8.8) * (e.boost ? 1.55 : 1) * (e.fertig ? .5 : 1) * LAGE.tempo * (1 + .06 * (LAGE.hilfe[e.id] || 0)), g = 1 - Math.exp(-(e.dreh ? .8 : e.luft ? .7 : s.S.glatt ? 1.75 : 2.6) * Math.max(.45, LAGE.griff) * dt); e.x += LAGE.wx * .55 * dt; e.z += LAGE.wz * .55 * dt; e.vx += (x * vm - e.vx) * g; e.vz += (y * vm - e.vz) * g; e.x = clamp(e.x + e.vx * dt, -X, X); e.z = clamp(e.z + e.vz * dt, -Z, Z); if (e.dreh) e.dir += dt * 14; else if (hyp(e.vx, e.vz) > .4) e.dir = Math.atan2(e.vx, e.vz);
     if (!e.dreh && !e.boost && !e.luft && !e.gerade && e.y < .4) for (const p of s.pf) if (hyp(p.x - e.x, p.z - e.z) < p.r) { e.dreh = .75; e.gerade = 1.8; s.ev.push({ k: 'rutsch', id: e.id, x: e.x, z: e.z }); }
     if (!e.fertig && e.weit >= RUNDEN * N) { s.ziel.push(e.id); e.fertig = s.ziel.length; s.ev.push({ k: 'ziel', id: e.id, platz: e.fertig, x: e.x, z: e.z }); if (!s.ende) s.ende = 12; }
   }

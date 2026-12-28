@@ -41,3 +41,6 @@ export const LIEDER = [
 export function antworten(l, rnd) { const gleich = shuffle(LIEDER.filter(x => x !== l && x.art === l.art), rnd), rest = shuffle(LIEDER.filter(x => x !== l && x.art !== l.art), rnd); return shuffle([l, ...[...gleich.slice(0, 2), ...rest, ...gleich.slice(2)].slice(0, 3)], rnd); }
 export const dauer = l => noten(l.t).reduce((a, n) => a + n.d, 0) * 60 / l.bpm;
 export const punkte = (t, D) => t < D * .3 ? 3 : t < D * .75 ? 2 : 1;
+// Gemeine Spielarten, richtig erkannt gibt es einen Punkt extra
+export const SPIELARTEN = [{ id: 'flott', name: 'Schnellpolka', text: 'fast doppelt so schnell' }, { id: 'lahm', name: 'Schneckentempo', text: 'ganz, ganz langsam' }, { id: 'rueck', name: 'Rückwärts', text: 'von hinten nach vorn gespielt' }, { id: 'luecke', name: 'Kaputtes Klavier', text: 'jeder dritte Ton fehlt' }, { id: 'huepf', name: 'Hüpfende Oktaven', text: 'mal hoch, mal tief' }];
+export function verwandle(N, art) { if (art === 'rueck') return [...N].reverse(); if (art === 'luecke') return N.map((n, i) => i % 3 === 2 ? { ...n, m: null } : n); if (art === 'huepf') return N.map((n, i) => n.m === null ? n : { ...n, m: Math.max(55, Math.min(88, n.m + (i % 2 ? 12 : 0))) }); return N; }

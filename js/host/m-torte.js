@@ -1,4 +1,4 @@
-import * as L from '../logic/torte.js';
+import { zieh } from './vorrat.js'; import * as L from '../logic/torte.js';
 import { T, mat, ball, cone, cyl, part, torte } from './stage.js'; import { puppe, kopf } from './buehne.js'; import { beleben } from './figur.js'; import { kulisse } from './kulisse.js';
 const SITZ = [[-11.7, 2.6], [11.7, 2.6], [-11.7, -2.8], [11.7, -2.8], [0, 8.1]];
 function tablett(g, i) {
@@ -10,11 +10,11 @@ function tablett(g, i) {
   part(G, cyl(), mat('#ffffff', { roughness: .25 }), l.goal.x, .05, l.goal.z, 1.3, .1, 1.3); part(G, new T.TorusGeometry(1.15, .06, 8, 40), mat('#1f9d55'), l.goal.x, .11, l.goal.z, 1, 1, 1, Math.PI / 2); for (const c of l.save) { const f = part(G, cyl(), mat('#ffc93c'), c.x, .012, c.z, .6, .02, .6); f.castShadow = false; G.userData.k.push(f); }
   G.userData.ki = l.kirschen.map(c => { const q = new T.Group(); part(q, ball(), mat('#e5324b', { roughness: .15 }), 0, .45, 0, .34); part(q, new T.CylinderGeometry(.03, .03, .6, 6), mat('#1f9d55'), .1, .95, 0, 1, 1, 1, 0, 0, -.3); q.position.set(c.x, 0, c.z); G.add(q); return q; }); const t = G.userData.t = torte(L.SLICES); t.scale.setScalar(.86); t.position.set(l.start.x, 0, l.start.z); G.add(t); st.world.add(G); return G;
 }
-export function setup(g) { g.stage.frame([-13, 13, -7.4, 8.6, .8], { t: .12, b: .02 }, 1.12); g.tb = tablett(g, 0); }
+export function setup(g) { g.tw = [].concat(zieh('tablett', L.LEVELS.map((_, i) => i), g.kurz ? 1 : 3)); g.stage.frame([-13, 13, -7.4, 8.6, .8], { t: .12, b: .02 }, 1.12); g.tb = tablett(g, g.tw[0]); }
 export async function play(g) {
   const st = g.stage, res = []; let q = 0; g.sound.music('ruhe');
-  for (let i = 0; i < (g.kurz ? 1 : L.LEVELS.length); i++) {
-    if (i) { st.clear(); g.tb = tablett(g, i); } const s = L.create(i, g.players), G = g.tb, t = G.userData.t, F = {}, A = {}; for (const p of g.players) { const [x, z] = SITZ[p.id], f = F[p.id] = puppe(g, p, 1.05); f.position.set(x, 0, z); f.rotation.y = Math.atan2(-x, -z + (z > 6 ? 16 : 0)) ; const a = A[p.id] = new T.Group(); a.userData.sch = null; part(a, cone(), mat(p.color), 0, 0, 1.2, .32, .7, .32, Math.PI / 2); a.position.set(x, .4, z); st.world.add(a); }
+  const wahl = g.tw; for (let q_ = 0; q_ < wahl.length; q_++) { const i = wahl[q_];
+    if (q_) { st.clear(); g.tb = tablett(g, i); } const s = L.create(i, g.players), G = g.tb, t = G.userData.t, F = {}, A = {}; for (const p of g.players) { const [x, z] = SITZ[p.id], f = F[p.id] = puppe(g, p, 1.05); f.position.set(x, 0, z); f.rotation.y = Math.atan2(-x, -z + (z > 6 ? 16 : 0)) ; const a = A[p.id] = new T.Group(); a.userData.sch = null; part(a, cone(), mat(p.color), 0, 0, 1.2, .32, .7, .32, Math.PI / 2); a.position.set(x, .4, z); st.world.add(a); }
     g.hud(true, {}); g.info(s.L.name); g.padAll({ s: 'stick', title: 'Kippt das Tablett!', note: `Knopf halten: ${L.need(g.players.length)} von ${g.players.length} bremsen`, btn: 'Bremsen' });
     const draw = dt => {
       G.rotation.x = s.tz * .17; G.rotation.z = -s.tx * .17; t.position.x = s.x; t.position.z = s.z; if (s.down > 0) { const h = s.hole; t.position.set(h.x, -Math.pow(1.1 - s.down, 2) * 14, h.z); t.rotation.x += dt * 5; t.visible = s.down > .3; } else { t.visible = true; t.position.y = 0; t.rotation.x = 0; t.rotation.y += s.vx * dt * .25; } t.userData.st.forEach((e, k) => { e.visible = k < Math.max(1, s.slices); });

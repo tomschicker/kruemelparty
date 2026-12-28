@@ -1,13 +1,13 @@
 import { zieh } from './vorrat.js';
 import { mitschrift } from './spiegel.js';
-import * as L from '../logic/post.js'; import { word, check } from '../logic/krakel.js'; import { WORDS } from '../logic/texte.js'; import { shuffle } from '../logic/util.js'; import { annehmen } from '../logic/striche.js'; import { bild } from '../look.js'; import { tisch } from './stage.js';
+import * as L from '../logic/post.js'; import { word, check } from '../logic/krakel.js'; import { WORDS } from '../logic/texte.js'; import { shuffle } from '../logic/util.js'; import { annehmen } from '../logic/striche.js'; import { bild } from '../look.js'; import { tisch } from './stage.js'; import { v } from './wuerze.js';
 export function setup(g) { tisch(g.stage, 22, 14); g.stage.frame([-11.8, 11.8, -7.6, 7.6, 1]); }
 export async function play(g) {
   const ids = g.players.map(p => p.id), n = ids.length, el = g.el, sum = Object.fromEntries(ids.map(i => [i, 0])), name = id => g.p(id).name; g.sound.music('ruhe');
   const H = zieh('wort', WORDS, n).map(w => ({ roh: w, wort: word(w), seiten: [] })), schild = (t, s) => g.ui(el('div', { className: 'frage', style: 'top:34%' }, el('h2', { textContent: t }), el('p', { textContent: s })));
   for (let st = 0; st < n; st++) {
-    const mal = L.malt(st), S = {}, X = {}, fertig = new Set(), zeit = mal ? L.MALZEIT : L.TEXTZEIT; g.hud(true, {}, 'rechts'); schild(mal ? 'Alle malen!' : 'Alle beschreiben!', `Schritt ${st + 1} von ${n}. ${mal ? 'Malt, was auf eurem Handy steht.' : 'Schreibt auf, was ihr seht.'}`); g.sound.play('gut');
-    for (const p of g.humans) { const v = L.vorlage(H[L.heftVon(ids, p.slot, st)]); S[p.slot] = []; if (mal) g.pad(p.slot, { s: 'draw', word: v.text, time: zeit, fertig: true }); else g.pad(p.slot, { s: 'text', time: zeit }, v.bild); }
+    const V0 = v(g) || {}, mal = L.malt(st), S = {}, X = {}, fertig = new Set(), zeit = mal ? V0.malzeit || L.MALZEIT : L.TEXTZEIT; g.hud(true, {}, 'rechts'); schild(mal ? 'Alle malen!' : 'Alle beschreiben!', `Schritt ${st + 1} von ${n}. ${mal ? `Malt, was auf eurem Handy steht. ${V0.regel || ''}` : 'Schreibt auf, was ihr seht.'}`); g.sound.play('gut');
+    for (const p of g.humans) { const vl = L.vorlage(H[L.heftVon(ids, p.slot, st)]); S[p.slot] = []; if (mal) g.pad(p.slot, { s: 'draw', word: vl.text, time: zeit, fertig: true, regel: V0.regel }); else g.pad(p.slot, { s: 'text', time: zeit }, vl.bild); }
     await g.answers({ time: zeit + 1, on: (p, d) => { const i = p.slot; if (mal && d.a === 'z') { annehmen(S[i], d); return; } if (mal && d.a === 'ok') fertig.add(i); else if (!mal && d.a === 't' && typeof d.t === 'string' && !fertig.has(i)) { X[i] = d.t.replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 40); if (d.entwurf) return; fertig.add(i); } else return; g.ch[i].e.classList.add('da'); g.sound.play('ready'); }, done: () => { const a = g.humans.filter(g.live); return a.length > 0 && a.every(p => fertig.has(p.slot)); }, draw: (dt, t) => g.time(Math.max(0, t - 1)) });
     for (const id of ids) H[L.heftVon(ids, id, st)].seiten.push(mal ? { wer: id, bild: S[id] || [] } : { wer: id, text: X[id] || 'Keine Ahnung!' });
   }

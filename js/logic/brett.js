@@ -71,6 +71,8 @@ async function feld(b, id, { wahl, melde, duell }, rnd) {
   }
 }
 export const SPUK = 2; // so viele Kekse klaut das Gespenst vor jedem Zug
+// Trostpflaster vor jeder Runde: Wer ganz hinten liegt, bekommt Kekse, im Endspurt dazu einen Doppelwürfel
+export function trost(b) { if (b.runde < 2 || b.sp.length < 2) return null; const T = tabelle(b), l = T[T.length - 1]; if (T[0].torten === l.torten && T[0].kekse - l.kekse < 6) return null; const s = wer(b, l.id); s.kekse += 4; const ding = endspurt(b) && !s.ding ? 'doppel' : null; if (ding) s.ding = ding; return { id: l.id, n: 4, ding }; }
 export const zurueck = p => p === RUND ? BURG_AN : p > RUND ? p - 1 : (p + RUND - 1) % RUND;
 // Computer: Torte immer kaufen, Schatz und Fähre nur, wenn es sich lohnt
 export function denkt(b, id, was, o) {
