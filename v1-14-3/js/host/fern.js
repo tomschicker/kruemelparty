@@ -14,7 +14,7 @@ export function fernbedienung({ ebene, zurueck, pause }) {
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { an = false; html.classList.remove('fern'); } }, true);
   addEventListener('keydown', e => {
     const r = RICHTUNG[e.keyCode]; if (ZURUECK.includes(e.keyCode) || e.key === 'GoBack' || e.key === 'BrowserBack') { if (zurueck()) e.preventDefault(); return; }
-    if (e.keyCode === 19 || e.keyCode === 415 || e.keyCode === 463 || e.key === 'MediaPlayPause') { pause(); return; } if (!r && e.keyCode !== 13) return; if (!an) { an = true; html.classList.add('fern'); }
+    if (e.keyCode === 19 || e.keyCode === 415 || e.keyCode === 463 || e.key === 'MediaPlayPause') { pause(); return; } if (!r && e.keyCode !== 13) return; if (!r && document.activeElement?.id) letzter = document.activeElement.id; if (!an) { an = true; html.classList.add('fern'); }
     const L = alle(), a = document.activeElement; if (!L.includes(a)) { e.preventDefault(); if (!L.length && e.keyCode === 13) pause(); else fokus(); return; } if (!r) return; e.preventDefault();
     const m = b => { const q = b.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, [x, y] = m(a); let best = null, d = 1e9; for (const b of L) { if (b === a) continue; const [u, v] = m(b), vor = (u - x) * r[0] + (v - y) * r[1], quer = Math.abs((u - x) * r[1]) + Math.abs((v - y) * r[0]); if (vor < 4) continue; const w = vor + quer * 2.2; if (w < d) { d = w; best = b; } } if (best) { best.focus(); letzter = best.id; }
   });

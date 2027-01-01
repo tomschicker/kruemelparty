@@ -3,9 +3,9 @@
 <meta name="description" content="Familien-Partyspiel mit 24 Modi: das iPad ist der Bildschirm, die Handys sind die Controller.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Krümelparty"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#ffd83c">
-<link rel="icon" href="v1-14-2/img/schwein.png"><link rel="apple-touch-icon" href="v1-14-2/img/icon.png">
-<script>window.KP_BASIS="./v1-14-2/"</script><script src="v1-14-2/js/config-seite.js"></script>
-<link rel="stylesheet" href="v1-14-2/css/base.css"><link rel="stylesheet" href="v1-14-2/css/host.css"></head>
+<link rel="icon" href="v1-14-3/img/schwein.png"><link rel="apple-touch-icon" href="v1-14-3/img/icon.png">
+<script>window.KP_BASIS="./v1-14-3/"</script><script src="v1-14-3/js/config-seite.js"></script>
+<link rel="stylesheet" href="v1-14-3/css/base.css"><link rel="stylesheet" href="v1-14-3/css/host.css"></head>
 <body>
 <canvas id="gl" aria-label="Spielfeld"></canvas><div id="tags"></div>
 <div id="hud" hidden><div id="chips"></div><div id="mitte"><b id="zeit"></b><span id="info"></span></div><button id="b-pause" aria-label="Pause"><i></i><i></i></button></div>
@@ -13,7 +13,7 @@
 <main id="ui"></main>
 <div id="dreh" hidden><div><h2>Bitte quer drehen</h2><p>Krümelparty braucht das iPad im Querformat. So lange ist Pause.</p></div></div>
 <div id="netz" role="status" hidden>Verbindung unterbrochen. Ich verbinde neu …</div>
-<script src="v1-14-2/vendor/qrcode.js"></script><script>
+<script src="v1-14-3/vendor/qrcode.js"></script><script>
 (function(){var neu=false;try{new Function('class A{x=1;y=this?.z??2}');neu='noModule'in HTMLScriptElement.prototype&&'replaceChildren'in Element.prototype&&!!Array.prototype.at}catch(e){}if(/[?&]alt\b/.test(location.search))neu=false;
 try{if(neu&&!document.createElement('canvas').getContext('webgl2'))neu=false}catch(e){neu=false}
 var s=document.createElement('script');if(neu)s.type='module';s.src=window.KP_BASIS+(/[?&]gast\b/.test(location.search)?(neu?'js/host/gast.js':'alt/gast.js'):(neu?'js/host/main.js':'alt/host.js'));document.body.appendChild(s);

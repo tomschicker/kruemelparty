@@ -1,4 +1,4 @@
-import { FARBEN as BF } from '../logic/bombe.js'; import { VERSION } from '../config.js'; import { Link, newId, store } from '../net.js';
+import { FARBEN as BF } from '../logic/bombe.js'; import { VERSION } from '../config.js'; import { Link, newId, store, hilfe } from '../net.js';
 import { COLORS, ANIMALS, pic, STIFTE, strich, bild, speise } from '../look.js'; import { malKarte, nadel } from '../landkarte.js';
 const $ = s => document.querySelector(s), app = $('#app'), net = $('#net');
 // Kleiner Elementbauer: Text kommt immer als Text ins Dokument, nie als HTML
@@ -17,8 +17,9 @@ setInterval(() => send({ a: 'h' }), 3000);
 
 function ask(msg) { const i = el('input', { placeholder: 'Code', maxLength: 4, autocapitalize: 'characters', autocomplete: 'off', ariaLabel: 'Code vom iPad' }); const go = () => { const c = i.value.trim().toUpperCase(); if (/^[A-HJ-NP-Z]{4}$/.test(c)) { history.replaceState(null, '', '#' + c); connect(c); } else i.focus(); }; me = null; cur = null; paintMe(); lage(); net.hidden = true;
   show(mid(el('h1', { textContent: 'Krümelparty' }), el('p', { className: 'gross', textContent: msg || 'Welche vier Buchstaben stehen auf dem iPad?' }), i, el('button', { className: 'kn', textContent: 'Verbinden', on: { click: go } }))); i.addEventListener('keydown', e => e.key === 'Enter' && go()); }
+let hilfUhr = 0;
 function connect(code) {
-  link?.end(); show(mid(el('h2', { textContent: 'Verbinde …' })));
+  link?.end(); const H = el('div', { id: 'hilfe' }), wart = el('h2', { textContent: 'Verbinde …' }); show(mid(wart, H)); clearInterval(hilfUhr); const t0 = Date.now(); hilfUhr = setInterval(() => { if (!H.isConnected || link?.up) { clearInterval(hilfUhr); return; } if (Date.now() - t0 < 9000) return; const [k, L, t] = hilfe(code); wart.textContent = 'Verbinde weiter …'; H.replaceChildren(el('b', { textContent: k }), el('ol', {}, ...L.map(x => el('li', { textContent: x }))), el('small', { textContent: t }), el('button', { className: 'kn', textContent: 'Neu laden', on: { click: () => location.reload() } })); }, 1500);
   link = new Link(code, 'pad', id, '', {
     open: () => { net.hidden = true; send({ a: 'hi' }); again?.(); },
     down: () => { net.textContent = 'Verbindung weg. Ich versuche es weiter …'; net.hidden = false; },
